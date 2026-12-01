@@ -20,6 +20,7 @@ from .devices import (
     get_version_intervalle,
     get_liste_version_by_device,
     get_device_type
+    # get_ip_adress_devices
 )
 
 from .type_appareil import (

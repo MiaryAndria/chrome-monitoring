@@ -202,6 +202,11 @@ def delete_all(cur):
         """,
     )
 
+# def get_ip_adress_devices(cur,serial_number):
+#     cur.execute(
+#         "SELECT ip_adress FROM t_device where serial_number =%s",(serial_number,)
+#     )
+#     return cur.fetchone()
 
 def _get_device_cpu_info(cur, device_id):
     cur.execute(
