@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getListeArchiverPage, restaurerConfiguration, supprimerConfiguration } from '../../fonction/configurationFonction';
-import { Archive, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, RotateCcw, Trash2, X } from 'lucide-react';
 import PageLayout from '../../components/PageLayout';
 import GenericTable from '../../components/GenericTable';
 import Pagination from '../../components/Pagination';
@@ -40,6 +40,12 @@ function ArchivedConfiguration() {
         } else {
             setRestaurer(true)
         }
+    }
+
+    const annuler = () => {
+        setDelete(false)
+        setRestaurer(false)
+        setSelectedItem([])
     }
 
     const restaurer = async () => {
@@ -108,7 +114,7 @@ function ArchivedConfiguration() {
             ]);
         }
 
-        else if (deleteStatut===false|| restoreStatut === false) {
+        else {
             setColumns([
                 { header: 'Catégorie', className: 'w-[18%]', render: (c) => <span className="text-zinc-400">{c.categorie}</span> },
                 { header: 'Type', className: 'w-[30%]', render: (c) => <span className="font-bold text-zinc-100">{c.cle}</span> },
@@ -133,9 +139,14 @@ function ArchivedConfiguration() {
             titleIcon={Archive}
         >
             {restoreStatut ? (
-                <button onClick={restaurer} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                    <RotateCcw className="w-3.5 h-3.5" /> Restaurer {selectedItem.length} configurations.
-                </button>
+                <div>
+                    <button onClick={restaurer} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                        <RotateCcw className="w-3.5 h-3.5" /> Restaurer {selectedItem.length} configurations
+                    </button>
+                    <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
+                        <X className="w-4 h-4" /> Annuler
+                    </button>
+                </div>
             ) : (
                 <button onClick={RestoreConfig} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
                     <RotateCcw className="w-3.5 h-3.5" /> Restaurer configuration
@@ -143,9 +154,14 @@ function ArchivedConfiguration() {
             )}
 
             {deleteStatut ? (
-                <button onClick={supprimer} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                    <Trash2 className="w-3.5 h-3.5" /> Supprimer {selectedItem.length} configurations.
-                </button>
+                <div>
+                    <button onClick={supprimer} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                        <Trash2 className="w-3.5 h-3.5" /> Supprimer {selectedItem.length} configurations
+                    </button>
+                    <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
+                        <X className="w-4 h-4" /> Annuler
+                    </button>
+                </div>
             ) : (
                 <button onClick={deleteConfig} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
                     <Trash2 className="w-3.5 h-3.5" /> Supprimer configuration

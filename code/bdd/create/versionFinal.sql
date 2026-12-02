@@ -439,7 +439,7 @@ CREATE TABLE t_device_utilisateur_recent (
     id_device INT NOT NULL REFERENCES t_device(id),
     id_utilisateur INT NOT NULL REFERENCES t_utilisateur(id),
     date_observation TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (id_device, id_utilisateur)
+    UNIQUE (id_device, id_utilisateur, date_observation)
 );
 
 CREATE TABLE t_type_rapport (

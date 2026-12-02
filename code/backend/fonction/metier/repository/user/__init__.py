@@ -14,5 +14,5 @@ from .user import (
     insert_user_statut,
     get_liste_utilisateur_recent,
     get_user_auth_by_id,
-    update_user_mdp
+    update_user
 )

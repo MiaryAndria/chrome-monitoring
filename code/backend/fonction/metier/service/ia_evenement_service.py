@@ -27,6 +27,8 @@ Tu ne cherches pas à impressionner : tu cherches à faire avancer la résolutio
 - N'utilise jamais de tableaux (non affichés).
 - Termine par "## À faire maintenant" : une seule action prioritaire, en une phrase claire.
 - Évite les répétitions, les rappels inutiles et tout remplissage.
+- **Durée d'usage** : écris toujours en heures et minutes ("3 h 15 min"), jamais un nombre
+  de minutes seul comme "195.1 minutes".
 
 # Règles de preuve (absolues)
 - Appuie chaque affirmation sur les données fournies et cite explicitement les champs
@@ -104,9 +106,27 @@ def _parse_details(details):
     return details or {}
 
 
+def _format_minutes(minutes):
+    """Convertit des minutes en libelle lisible (ex. 195.1 -> '3 h 15 min')."""
+    try:
+        total = max(0, int(round(float(minutes))))
+    except (TypeError, ValueError):
+        return None
+    jours, reste = divmod(total, 1440)
+    heures, mins = divmod(reste, 60)
+    if jours > 0:
+        return f"{jours} j {heures} h"
+    if heures > 0:
+        return f"{heures} h {mins:02d} min"
+    return f"{mins} min"
+
+
 def _build_event_context(evenement):
     details = _parse_details(evenement.get("details"))
     date_evenement = evenement.get("date_evenement")
+
+    minutes = details.get("minutes_since_boot")
+    duree_boot = _format_minutes(minutes) or "non fourni"
 
     return f"""DONNÉES DE L'ÉVÉNEMENT À ANALYSER
 - ID événement      : {evenement.get("id")}
@@ -122,7 +142,10 @@ def _build_event_context(evenement):
 - Clé d'incident    : {details.get("incident_key") or "aucune"}
 - Séquence de crash : {details.get("crash_seq")}
 - Événements bruts  : {details.get("raw_events")}
-- Minutes depuis boot : {details.get("minutes_since_boot")}
+- Temps depuis le dernier démarrage : {duree_boot} (valeur brute : {minutes} minutes)
+
+RAPPEL DE FORMAT : le temps d'usage de l'appareil s'écrit TOUJOURS en heures et minutes
+(ex. "3 h 15 min"). N'écris jamais un nombre de minutes seul dans ta réponse.
 
 Détails techniques complets (JSON) :
 {json.dumps(details, ensure_ascii=False, indent=2)}

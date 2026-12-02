@@ -182,7 +182,9 @@ Table t_device_utilisateur_recent {
   id_utilisateur int [not null, ref: > t_utilisateur.id]
   date_observation timestamptz [not null, default: `now()`]
   indexes {
-    (id_device, id_utilisateur) [unique]
+    (id_device, id_utilisateur, date_observation) [unique]
+    (id_device, date_observation)
+    id_utilisateur
   }
 }
 

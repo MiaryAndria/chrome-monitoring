@@ -144,7 +144,7 @@ npm install
 | `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | Sécurité JWT / authentification |
 | `CACHE_TTL_SECONDS` | Durée de cache applicatif (secondes) |
 | `GOOGLE_CUSTOMER_ID` | Identifiant client Google Workspace (ex. `my_customer`) |
-| `GOOGLE_TOKEN_PATH`, `GOOGLE_CREDENTIALS_PATH` | Chemins vers `token.json` et `credential.json` (relatifs au contexte d’exécution, ex. `../credential/...` depuis `code/`) |
+| `GOOGLE_TOKEN_PATH` | Chemin vers `token.json` (relatif au contexte d’exécution, ex. `../credential/token.json` depuis `code/`) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Clé API et modèle pour l’assistant IA (voir [guide dédié](doc/guide_gemini_api.md)) |
 | `VITE_API_BASE_URL` | URL de base de l’API consommée par le frontend (ex. `http://localhost:8000`) |
 
@@ -152,15 +152,13 @@ npm install
 
 ### 6. Credentials Google Admin / Télémétrie
 
-La synchronisation et les appels Google reposent sur des credentials OAuth placés dans le dossier `credential/` (non versionné), typiquement :
-- `credential/credential.json` (client OAuth / identifiants d’application),
-- `credential/token.json` (jeton d’accès/refresh généré lors de l’autorisation).
+La synchronisation et les appels Google reposent sur un jeton OAuth placé dans le dossier `credential/` (non versionné) :
+- `credential/token.json` (jeton d’accès/refresh généré lors de l’autorisation). C’est le seul fichier lu par le backend.
 
 Étapes générales :
 1. Créer/configurer un projet dans Google Cloud Console, activer les API nécessaires (Admin SDK, Chrome Management/Telemetry, etc. selon le périmètre du projet).
-2. Créer des identifiants OAuth 2.0 (type adapté : application de bureau, etc.) et télécharger le fichier client en `credential/credential.json`.
-3. Générer/rafraîchir `token.json` via le flux d’autorisation prévu par le projet (scripts/utilitaires dans `code/backend/google_api/` ou procédure interne) avec un compte disposant des droits d’administration requis.
-4. Vérifier `GOOGLE_TOKEN_PATH` et `GOOGLE_CREDENTIALS_PATH` dans `code/.env`.
+2. Générer/rafraîchir `token.json` via le flux d’autorisation prévu par le projet (scripts/utilitaires dans `code/backend/google_api/` ou procédure interne) avec un compte disposant des droits d’administration requis.
+3. Vérifier `GOOGLE_TOKEN_PATH` dans `code/.env`.
 
 > Les jetons OAuth expirent et se renouvellent via le refresh token ; en cas d’erreur d’authentification Google, régénérer `token.json` selon la procédure du projet.
 

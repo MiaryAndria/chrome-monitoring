@@ -2,7 +2,8 @@
 -- Nettoyage de t_device_utilisateur_recent
 -- Objectif :
 --   1. Garder une seule ligne par couple (id_device, id_utilisateur)
---   2. Ajouter la contrainte UNIQUE qui empeche les futurs doublons
+--      et par jour (la table est historisee : une ligne = une observation)
+--   2. Ajouter la contrainte UNIQUE qui empeche les doublons
 --
 -- A executer sur la BASE SERVEUR, backend arrete de preference.
 -- Idempotent : si la contrainte existe deja, elle n'est pas recreee.
@@ -26,9 +27,18 @@ SET LOCAL lock_timeout = '30s';
 CREATE TEMP TABLE tmp_dur ON COMMIT DROP AS
 SELECT id_device,
        id_utilisateur,
-       COALESCE(MAX(date_observation), NOW()) AS date_observation
-FROM t_device_utilisateur_recent
-GROUP BY id_device, id_utilisateur;
+       date_observation
+FROM (
+    SELECT id_device,
+           id_utilisateur,
+           date_observation,
+           ROW_NUMBER() OVER (
+               PARTITION BY id_device, id_utilisateur, date_observation::date
+               ORDER BY date_observation DESC
+           ) AS rang
+    FROM t_device_utilisateur_recent
+) x
+WHERE rang = 1;
 
 TRUNCATE TABLE t_device_utilisateur_recent;
 
@@ -42,12 +52,12 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1
         FROM pg_constraint
-        WHERE conname = 'uq_device_utilisateur_recent'
+        WHERE conname = 'uq_device_utilisateur_recent_date'
           AND conrelid = 't_device_utilisateur_recent'::regclass
     ) THEN
         ALTER TABLE t_device_utilisateur_recent
-        ADD CONSTRAINT uq_device_utilisateur_recent
-        UNIQUE (id_device, id_utilisateur);
+        ADD CONSTRAINT uq_device_utilisateur_recent_date
+        UNIQUE (id_device, id_utilisateur, date_observation);
     END IF;
 END
 $$;
@@ -59,9 +69,9 @@ ANALYZE t_device_utilisateur_recent;
 -- Verification
 SELECT COUNT(*) AS lignes FROM t_device_utilisateur_recent;
 SELECT COUNT(*) AS groupes_dupliques FROM (
-    SELECT id_device, id_utilisateur
+    SELECT id_device, id_utilisateur, date_observation
     FROM t_device_utilisateur_recent
-    GROUP BY id_device, id_utilisateur
+    GROUP BY id_device, id_utilisateur, date_observation
     HAVING COUNT(*) > 1
 ) x;
 SELECT conname, pg_get_constraintdef(oid)

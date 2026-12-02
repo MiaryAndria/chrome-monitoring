@@ -147,6 +147,46 @@ def find_evenements_paginated(cur, page=1, page_size=10, type_evenement=None,
     )
     return _rows_to_dicts(cur), total
 
+def get_bornes_evenements(cur):
+    cur.execute(
+        """
+        SELECT MIN(date_evenement), MAX(date_evenement), COUNT(*)
+        FROM t_evenement_device
+        """
+    )
+    return cur.fetchone()
+
+
+def count_evenements_periode(cur, date_debut, date_fin):
+    cur.execute(
+        """
+        SELECT COUNT(*)
+        FROM t_evenement_device
+        WHERE date_evenement >= %s
+          AND date_evenement <= %s
+        """,
+        (date_debut, date_fin),
+    )
+    row = cur.fetchone()
+    return row[0] if row else 0
+
+
+def get_evenements_periode(cur, date_debut, date_fin, limit=20):
+    cur.execute(
+        """
+        SELECT id, date_evenement, details, type_evenement, id_device,
+               device_id, serial_number, modele, id_filiale, filiale, id_statut
+        FROM v_evenements_avec_appareil
+        WHERE date_evenement >= %s
+          AND date_evenement <= %s
+        ORDER BY date_evenement DESC, id DESC
+        LIMIT %s
+        """,
+        (date_debut, date_fin, limit),
+    )
+    return _rows_to_dicts(cur)
+
+
 def delete_evenements_statut(cur, date_limite):
     cur.execute(
         """

@@ -6,7 +6,7 @@ import {
 import PageLayout from "../../components/PageLayout";
 import EmptyState from "../../components/EmptyState";
 import { getDetailEvenement, repasserEvenementActif } from "../../fonction/eventFonction";
-import { formatDateTime } from "../../fonction/utils/util";
+import { formatDateTime, formatDuration } from "../../fonction/utils/util";
 import EvenementDureeVie from "../component/EvenementDureeVie";
 import IAChatPanel from "../component/IAChatPanel";
 
@@ -79,7 +79,7 @@ function DetailEvenementResolu() {
             const res = await repasserEvenementActif(Number(id));
             if (res?.ok) {
                 setEnCours(false);
-                navigate(`/event/${id}`);
+                navigate('/liste/event');
                 return;
             }
         } catch (e) {
@@ -172,7 +172,7 @@ function DetailEvenementResolu() {
                                 <p className="text-[10px] uppercase text-zinc-500 mb-1 flex items-center gap-1">
                                     <Monitor className="w-3 h-3" /> Appareil
                                 </p>
-                                <p className="font-semibold text-zinc-100">{ev.modele || ev.device_id || "—"}</p>
+                                <button onClick={() => navigate(`/device/${ev.id_device}`)}><p className="font-semibold text-zinc-100">{ev.modele || ev.serial_number || "—"}</p></button>
                                 <p className="text-[11px] font-mono text-zinc-500">{ev.serial_number}</p>
                             </div>
                             <div className="bg-zinc-900/60 rounded-xl p-4 border border-white/5">
@@ -221,8 +221,8 @@ function DetailEvenementResolu() {
                             )}
                             {details.minutes_since_boot != null && (
                                 <div className="bg-zinc-800/50 rounded-lg p-3 text-center border border-white/5">
-                                    <p className="text-[10px] text-zinc-500">Min/boot</p>
-                                    <p className="text-lg font-bold text-zinc-100">{Number(details.minutes_since_boot).toFixed(0)}</p>
+                                    <p className="text-[10px] text-zinc-500">Temps depuis le démarrage</p>
+                                    <p className="text-lg font-bold text-zinc-100">{formatDuration(Math.round(Number(details.minutes_since_boot) * 60))}</p>
                                 </div>
                             )}
                         </div>

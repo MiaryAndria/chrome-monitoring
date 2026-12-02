@@ -18,6 +18,32 @@ export const formatBytes = (bytes) => {
 //     return `${(num / Math.pow(1024, i)).toFixed(i > 2 ? 2 : 0)} ${sizes[i]}`;
 // };
 
+export const copyToClipboard = async (texte) => {
+    if (!texte) return false;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(texte);
+            return true;
+        }
+    } catch {
+        // clipboard indisponible : on passe au fallback
+    }
+    try {
+        const zone = document.createElement('textarea');
+        zone.value = texte;
+        zone.setAttribute('readonly', '');
+        zone.style.position = 'fixed';
+        zone.style.top = '-1000px';
+        document.body.appendChild(zone);
+        zone.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(zone);
+        return ok;
+    } catch {
+        return false;
+    }
+};
+
 export const cleanLabel = (label) => {
     if (!label) return 'Inconnu';
     return label.replace(/\n/g, '').trim();
@@ -73,6 +99,11 @@ export const formatDuration = (seconds) => {
     if (jours > 0) return `${jours} j ${heures} h`;
     if (heures > 0) return `${heures} h ${minutes} min`;
     return `${minutes} min`;
+};
+
+export const formatMinutes = (minutes) => {
+    if (minutes === null || minutes === undefined) return '—';
+    return formatDuration(Math.round(Number(minutes) * 60));
 };
 
 export const getUtilColor = (pct) => {

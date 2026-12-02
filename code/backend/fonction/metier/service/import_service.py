@@ -26,6 +26,7 @@ from backend.fonction.metier.repository.devices import (
     device_filiale_exists,
     insert_device_filiale,
     insert_device_utilisateur_recent,
+    get_derniere_observation,
     insert_device_utilisateur,
     get_or_create_type_appareil,
     get_map_devices,
@@ -110,13 +111,28 @@ def _lier_reseau_device(cur, db_device_id, id_filiale, ip_adresse):
     if get_by_device_and_reseau(cur, db_device_id, id_reseau) is None:
         insert_device_reseau(cur, db_device_id, id_reseau)
 
-def _lier_utilisateurs_recents(cur, db_device_id, id_filiale, recent_users):
+def _insertion_historique_device(cur, db_device_id, id_filiale, recent_users):
+    """Historique des utilisateurs observes sur l'appareil.
+
+    Une seule table : t_device_utilisateur_recent empile les observations.
+    On n'ajoute une ligne que si le couple (device, utilisateur) n'a pas deja
+    ete vu aujourd'hui, ce qui evite de gonfler la table a chaque
+    synchronisation (toutes les 2 minutes) tout en gardant l'historique.
+    """
+    aujourdhui = datetime.now(timezone.utc).date()
+
     for user in recent_users or []:
-        ru_email = user.get("email") or "email@gmail.com"
+        ru_email = (user.get("email") or "").strip()
+        if not ru_email:
+            continue
         ru_user_id = get_or_create_utilisateur(cur, ru_email)
         if ru_user_id is None:
             continue
-        insert_device_utilisateur_recent(cur, db_device_id, ru_user_id)
+
+        derniere = get_derniere_observation(cur, db_device_id, ru_user_id)
+        if derniere is None or derniere.date() != aujourdhui:
+            insert_device_utilisateur_recent(cur, db_device_id, ru_user_id)
+
         if id_filiale:
             get_or_create_filiale_utilisateur(cur, id_filiale, ru_user_id)
 
@@ -158,7 +174,7 @@ def insertion_device(cur, dvc_list, suivi=None):
                 if id_statut is not None:
                     insert_device_statut(cur, db_device_id, id_statut)
 
-                _lier_utilisateurs_recents(cur, db_device_id, id_filiale, d.get("recentUsers"))
+                _insertion_historique_device(cur, db_device_id, id_filiale, d.get("recentUsers"))
 
             print(f" Device synchronisé : {device_id} [{status_google}]")
         except Exception as err:

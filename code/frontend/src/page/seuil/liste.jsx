@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getListeSeuilPage, deleteSeuil, getListeCategorieSeuil } from '../../fonction/seuilFonction';
 import { useNavigate } from 'react-router-dom';
-import { Gauge, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Gauge, Plus, Pencil, Trash2, X } from 'lucide-react';
 import PageLayout from '../../components/PageLayout';
 import SelectDropdown from '../component/SelectDropdown';
 import GenericTable from '../../components/GenericTable';
@@ -52,6 +52,11 @@ function SeuilListe() {
         } else {
             setDelete(true)
         }
+    }
+
+    const annuler = () => {
+        setDelete(false)
+        setSelectedItem([])
     }
 
     const supprimerSeuil = async () => {
@@ -192,13 +197,19 @@ function SeuilListe() {
                             />
                         </div>
                         {deleteStatut ? (
-                            <button onClick={supprimerSeuil} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                                <Trash2 className="w-3.5 h-3.5" /> Supprimer {selectedItem.length} seuils 
-                            </button>
+                            <div>
+                                <button onClick={supprimerSeuil} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                                    <Trash2 className="w-3.5 h-3.5" /> Supprimer {selectedItem.length} seuils
+                                </button>
+                                <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
+                                    <X className="w-4 h-4" /> Annuler
+                                </button>
+                            </div>
+
 
                         ) : (
-                            <button  onClick={toggleDelete} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                               <Trash2 className="w-3.5 h-3.5" />Supprimer seuil 
+                            <button onClick={toggleDelete} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                                <Trash2 className="w-3.5 h-3.5" />Supprimer seuil
                             </button>
                         )}
                         <ResetFiltreButton actif={filtresActifs} onClick={reinitialiserFiltres} />

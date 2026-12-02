@@ -11,6 +11,7 @@ import {
     detailBatterie, detailReseau, detailPeripheriques, getDetailGeneral,
     filterByDeviceIdAndDateTime, getIdByName
 } from "../../fonction/deviceFonction";
+import { copyToClipboard } from '../../fonction/utils/util';
 import '../../css/liste.css';
 import '../../css/filiale.css';
 import '../../css/detail.css';
@@ -179,9 +180,10 @@ function DetailDevice() {
         }
     };
 
-    const handleCopySN = (sn) => {
+    const handleCopySN = async (sn) => {
         if (!sn) return;
-        navigator.clipboard.writeText(sn);
+        const ok = await copyToClipboard(sn);
+        if (!ok) return;
         setCopiedSN(sn);
         setTimeout(() => setCopiedSN(null), 2000);
     };

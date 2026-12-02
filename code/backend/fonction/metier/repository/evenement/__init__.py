@@ -9,6 +9,9 @@ from .evenement_device import (
     delete_evenements_statut,
     delete_evenement_device,
     get_evenement_detail_by_id,
+    get_bornes_evenements,
+    count_evenements_periode,
+    get_evenements_periode,
 )
 
 from .type_evenement import (

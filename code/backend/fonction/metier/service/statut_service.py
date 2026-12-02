@@ -70,12 +70,10 @@ def getDetailStatut(id_statut):
         row = get_statut_by_id(cur, id_statut)
         if row is None:
             return None
-        result = []
-        result.append({
+        return {
             "id": row[0],
             "nom": row[1],
-        })
-        return result
+        }
 
 
 def UpdateStatut(id_statut, nom):

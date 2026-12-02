@@ -17,6 +17,7 @@ import '../../css/liste.css';
 import '../../css/filiale.css';
 import { getListeDevice, getBadgeClass, getListeStatut, getModeles, getDeviceStats } from "../../fonction/deviceFonction";
 import { getListeFiliale } from "../../fonction/filialeFonction";
+import { copyToClipboard } from "../../fonction/utils/util";
 
 function ListeDevice() {
     const navigate = useNavigate();
@@ -105,7 +106,7 @@ function ListeDevice() {
         { header: "Statut", render: (d) => <span className={`badge badge-sm ${getBadgeClass(d.id_status != null ? d.id_status : (d.status || d.nom_statut || 'UNKNOWN'))}`}>{d.status || d.nom_statut || 'UNKNOWN'}</span> },
         { header: "Adresse IP", render: (d) => <span className="font-mono text-zinc-400">{d.ip_adress || 'N/A'}</span> },
         { header: "OS", accessor: "chromeos_version" },
-        { header: "Assigné à", accessor: "utilisateur_email" },
+        { header: "Assigné à", render: (d) => <span className="text-zinc-300">{d.utilisateur_email || 'Non renseigné'}</span> },
         {
             header: "Actions", render: (d) => (
                 <div className="flex gap-2">
@@ -147,10 +148,10 @@ function ListeDevice() {
         setCurrentPage(1);
     };
 
-    const handleCopySN = (serialNumber) => {
+    const handleCopySN = async (serialNumber) => {
         if (!serialNumber) return;
-        
-        navigator.clipboard.writeText(serialNumber);
+        const ok = await copyToClipboard(serialNumber);
+        if (!ok) return;
         setCopiedSN(serialNumber);
         setTimeout(() => setCopiedSN(null), 2000);
     };
@@ -321,11 +322,11 @@ function ListeDevice() {
                                         </div>
                                         <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
                                             <span className="flex items-center gap-1"><User className="w-3 h-3" /> Assigné</span>
-                                            <span className="truncate max-w-[120px]" title={d.utilisateur_email || 'N/A'}>{d.utilisateur_email || 'N/A'}</span>
+                                            <span className="truncate max-w-[120px]" title={d.utilisateur_email || 'Non renseigné'}>{d.utilisateur_email || 'Non renseigné'}</span>
                                         </div>
                                         <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
                                             <span className="flex items-center gap-1"><Users className="w-3 h-3 text-cyan-400" /> Récents</span>
-                                            <span className="text-cyan-400 truncate max-w-[150px]" title={d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun'}>
+                                            <span className="text-cyan-400 truncate max-w-[150px]" title={d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun utilisateur récent (non remonté par Google)'}>
                                                 {d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun'}
                                             </span>
                                         </div>

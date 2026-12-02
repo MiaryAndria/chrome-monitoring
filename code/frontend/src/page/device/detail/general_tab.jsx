@@ -192,7 +192,7 @@ function GeneralTab({ generalData, device, onSelectTab, deviceId }) {
                                     ))}
                                 </div>
                             ) : (
-                                <span className="text-zinc-500 italic block">Aucun utilisateur enregistré</span>
+                                <span className="text-zinc-500 italic block">Aucun utilisateur récent (non remonté par Google)</span>
                             )}
                         </div>
                     </div>

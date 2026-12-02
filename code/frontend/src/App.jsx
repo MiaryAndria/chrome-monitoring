@@ -34,8 +34,9 @@ import ListeDeviceAlerte from './page/alerte/device/liste'
 import ListeDeviceAlerteResolue from './page/alerte/device/resolue'
 import ListeUtilisateur from './page/utilisateur/liste'
 import ArchivedUtilisateur from './page/utilisateur/archived'
+import UpdateCompte from './page/utilisateur/update'
 import ListeUtilisateursEntreprise from './page/entreprise/utilisateurs'
-import UpdatePassword from './page/utilisateur/update'
+
 import SynchronisationListe from './page/synchronisation/liste'
 import DetailSynchronisation from './page/synchronisation/detail'
 function App() {
@@ -69,7 +70,7 @@ function App() {
             <Route path="/comparaison/detail/:id" element={<ComparaisonDetail />} />
             <Route path="/alerte/device" element={<ListeDeviceAlerte />} />
             <Route path="/alerte/device/resolue" element={<ListeDeviceAlerteResolue />} />
-            <Route path="/profil/mot-de-passe" element={<UpdatePassword />} />
+            <Route path="/profil/update" element={<UpdateCompte />} />
             <Route path="/liste/synchronisation" element={<SynchronisationListe />} />
             <Route path="/liste/synchronisation/:id" element={<DetailSynchronisation />} />
 

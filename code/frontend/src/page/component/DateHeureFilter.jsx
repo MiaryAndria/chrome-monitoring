@@ -64,14 +64,14 @@ function DateHeureFilter({
 
             <button
                 onClick={onFilter}
-                className="px-4 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/30 transition-all"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-300 bg-white/5 border border-white/10 hover:bg-cyan-500/15 hover:text-cyan-400 hover:border-cyan-500/40 transition-all cursor-pointer"
             >
                 Filtrer
             </button>
 
             <button
                 onClick={onReset}
-                className="px-4 py-1.5 rounded-lg text-xs font-medium text-zinc-400 border border-white/10 hover:bg-white/5 hover:text-zinc-200 transition-all"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 bg-transparent border border-white/10 hover:bg-white/5 hover:text-zinc-200 hover:border-white/20 transition-all cursor-pointer"
             >
                 Réinitialiser
             </button>

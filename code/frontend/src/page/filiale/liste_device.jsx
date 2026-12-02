@@ -14,6 +14,7 @@ import { getDevicesByFiliale, getListeFiliale, getFilialeStats } from "../../fon
 import { getListeUtilisateurRecent } from "../../fonction/userFonction";
 import { getBadgeClass } from "../../fonction/deviceFonction";
 import UtilisateurDropDown from "../component/UtilisateurDropDown";
+import { copyToClipboard } from "../../fonction/utils/util";
 
 function ListeDeviceFiliale() {
     const { id_filiale } = useParams();
@@ -95,9 +96,10 @@ function ListeDeviceFiliale() {
         setCurrentPage(1);
     };
 
-    const handleCopySN = (serialNumber) => {
+    const handleCopySN = async (serialNumber) => {
         if (!serialNumber) return;
-        navigator.clipboard.writeText(serialNumber);
+        const ok = await copyToClipboard(serialNumber);
+        if (!ok) return;
         setCopiedSN(serialNumber);
         setTimeout(() => setCopiedSN(null), 2000);
     };
@@ -285,11 +287,11 @@ function ListeDeviceFiliale() {
                                             </div>
                                             <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
                                                 <span className="flex items-center gap-1"><User className="w-3 h-3" /> Assigné</span>
-                                                <span className="truncate max-w-[120px]" title={d.utilisateur_email || 'N/A'}>{d.utilisateur_email || 'N/A'}</span>
+                                                <span className="truncate max-w-[120px]" title={d.utilisateur_email || 'Non renseigné'}>{d.utilisateur_email || 'Non renseigné'}</span>
                                             </div>
                                             <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
                                                 <span className="flex items-center gap-1"><Users className="w-3 h-3 text-cyan-400" /> Récents</span>
-                                                <span className="text-cyan-400 truncate max-w-[150px]" title={d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun'}>
+                                                <span className="text-cyan-400 truncate max-w-[150px]" title={d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun utilisateur récent (non remonté par Google)'}>
                                                     {d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun'}
                                                 </span>
                                             </div>

@@ -19,8 +19,8 @@ from .devices import (
     find_devices_paginated,
     get_version_intervalle,
     get_liste_version_by_device,
-    get_device_type
-    # get_ip_adress_devices
+    get_device_type,
+    get_ip_adress_devices,
 )
 
 from .type_appareil import (
@@ -34,6 +34,8 @@ from .device_utilisateur import (
 
 from .device_utilisateur_recent import (
     insert_device_utilisateur_recent,
+    get_derniere_observation,
+    get_historique_utilisateur_device,
     get_dernier_utilisateur_device,
     _get_recent_users,
     get_utilisateur_recent_by_device,

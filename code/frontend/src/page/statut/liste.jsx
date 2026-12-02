@@ -17,7 +17,7 @@ function StatutListe() {
     const [showAll, setShowAll] = useState(false);
 
 
-    const { items: statuts, total, totalPages } = usePaginatedData(
+    const { items: statuts, total, totalPages, loading } = usePaginatedData(
         getListeStatutPage,
         showAll ? 1 : currentPage,
         showAll ? 10000 : pageSize,

@@ -7,6 +7,7 @@ import NoData from './NoData';
 
 function NetworkTab({ reports, deviceId, datetimeFrom, datetimeTo }) {
     const [modal, setModal] = useState(false);
+    const [division, setDivision] = useState(15);
     const handleExport = async (format) => {
         try {
             const exportFn = format === 'pdf' ? exportPdf : exportExcel;
@@ -25,13 +26,26 @@ function NetworkTab({ reports, deviceId, datetimeFrom, datetimeTo }) {
 
     return (
         <div className="mt-4 space-y-5">
+        <div>
+            <p>Affichage des {division} premiers reseaux sur {entries.length} trié par ordre la plus recentes  </p>
+        </div>
+            <div className="flex justify-end">
+                <select
+                    value={division}
+                    onChange={(e) => setDivision(Number(e.target.value))}
+                    className="bg-zinc-800 text-zinc-200 text-xs border border-white/10 rounded-lg px-3 py-2 outline-none"
+                >
+                    <option value={15}>15 premiers</option>
+                    <option value={50}>50 premiers</option>
+                </select>
+            </div>
             <div className="telemetry-panel">
                 <div className="flex items-center gap-2 mb-4">
                     <Wifi className="w-4 h-4 text-blue-400" />
                     <span className="text-sm font-semibold text-zinc-200">Rapports réseau</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                    {entries.slice(0, 15).map((entry, i) => {
+                    {entries.slice(0,division).map((entry, i) => {
                         const { time, ...fields } = entry;
                         return (
                             <div key={i} className="p-3 rounded-xl bg-zinc-800/40 border border-white/5 h-full">

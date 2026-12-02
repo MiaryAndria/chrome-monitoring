@@ -86,7 +86,13 @@ export const restaurerUtilisateur = async (id) => {
   }
 };
 
-export const updateUserPassword = async (id, old_pwd, mdp, confirm_mdp) => {
-  const response = await api_service.put(`/user/${id}/update/password`, { old_pwd, mdp, confirm_mdp });
+export const updateUser = async (id, nom, email, mdp, confirm_mdp, pwdConfirmationUpdate) => {
+  const response = await api_service.put(`/user/${id}/update`, {
+    nom,
+    email,
+    mdp,
+    confirm_mdp,
+    pwdConfirmationUpdate
+  });
   return response.data;
 };

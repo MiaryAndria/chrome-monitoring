@@ -42,25 +42,16 @@ function SeuilUpdate() {
         setSuccess(null);
         const nouvelleValeur = valeur === '' ? existedValeur : valeur;
         try {
-            await updateSeuil(id, existedIdType, nouvelleValeur, sens || undefined);
-            navigate('/liste/seuil');
-        } catch (e) {
-            setError(e?.response?.data?.error || e?.response?.data?.detail || "Erreur lors de la mise à jour du seuil.");
-        }
-    };
-
-    const updLimite = async () => {
-        setError(null);
-        setSuccess(null);
-        try {
             const limiteValeur = limiteInput === '' ? null : Number(limiteInput);
             const res = await updateLimiteTypeSeuil(existedIdType, limiteValeur);
             const data = res?.data || {};
             setLimite(data.limite ?? null);
             setLimiteInput(data.limite == null ? '' : String(data.limite));
             setSuccess("Limite du type de seuil mise à jour.");
+            await updateSeuil(id, existedIdType, nouvelleValeur, sens || undefined);
+            navigate('/liste/seuil');
         } catch (e) {
-            setError(e?.response?.data?.error || e?.response?.data?.detail || "Erreur lors de la mise à jour de la limite.");
+            setError(e?.response?.data?.error || e?.response?.data?.detail || "Erreur lors de la mise à jour du seuil.");
         }
     };
 
@@ -142,11 +133,6 @@ function SeuilUpdate() {
                         <p className="text-xs text-zinc-500 mt-1">
                             La limite doit être supérieure ou égale à la valeur du seuil.
                         </p>
-                        <div className="mt-2">
-                            <button type="button" onClick={updLimite} className="config-btn config-btn-ghost">
-                                <Pencil className="w-4 h-4" /> Mettre à jour la limite
-                            </button>
-                        </div>
                     </div>
 
                     {error && (

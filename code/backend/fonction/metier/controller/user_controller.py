@@ -7,7 +7,7 @@ from backend.fonction.metier.models.user import (
 )
 from backend.fonction.metier.service.user_service import (
     get_utilisateur_recent, login_user, signin_user, get_users, get_role, update_role,
-    getUsersPage, getUsersArchivePage, archiver_user, restaurer_user, update_user_password,
+    getUsersPage, getUsersArchivePage, archiver_user, restaurer_user, update_user_data,
 )
 from backend.core.security import (
     create_access_token, get_current_user, require_admin, set_auth_cookie, COOKIE_NAME,
@@ -64,12 +64,12 @@ def update_role_user(id: int, data: UserRoleUpdate, current_user: dict = Depends
     return update_role(id, data.id_role)
 
 
-@router.put("/{id}/update/password")
-def update_password_user(id: int, data: UserPasswordUpdate, current_user: dict = Depends(get_current_user)):
+@router.put("/{id}/update")
+def update_user(id: int, data: UserPasswordUpdate, current_user: dict = Depends(get_current_user)):
     if current_user.get("id") != id and current_user.get("id_role") != 1:
         raise ForbiddenError("Accès refusé")
-    update_user_password(id, data.mdp, data.old_pwd, data.confirm_mdp)
-    return {"message": "Mot de passe mis à jour"}
+    update_user_data(id, data.nom, data.email, data.mdp, data.confirm_mdp, data.pwdConfirmationUpdate)
+    return {"message": "Utilisateur mis à jour"}
 
 
 @router.post("/{id}/delete")

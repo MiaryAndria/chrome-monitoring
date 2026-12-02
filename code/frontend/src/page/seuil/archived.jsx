@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getListeArchiverPage, restaurerSeuil, supprimerSeuil } from '../../fonction/seuilFonction';
-import { Archive, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, RotateCcw, Trash2, X } from 'lucide-react';
 import PageLayout from '../../components/PageLayout';
 import GenericTable from '../../components/GenericTable';
 import Pagination from '../../components/Pagination';
@@ -54,6 +54,12 @@ function ArchivedSeuil() {
         }
     }
 
+    const annuler = () => {
+        setDelete(false)
+        setRestaurer(false)
+        setSelectedItem([])
+    }
+
 
     const handleCheckboxChange = (id) => {
         setSelectedItem(prev => {
@@ -105,7 +111,7 @@ function ArchivedSeuil() {
                 },
             ]);
         }
-        else if (deleteStatut ==true || restoreStatut === false) {
+        else {
             setColumns([
                 { header: 'Catégorie', className: 'w-[18%]', render: (s) => <span className="text-zinc-400">{s.categorie}</span> },
                 { header: 'Type', className: 'w-[30%]', render: (s) => <span className="font-bold text-zinc-100">{s.cle}</span> },
@@ -130,9 +136,14 @@ function ArchivedSeuil() {
             titleIcon={Archive}
         >
             {restoreStatut ? (
-                <button onClick={restaurer} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                    <RotateCcw className="w-3.5 h-3.5" /> Restaurer {selectedItem.length} seuils
-                </button>
+                <div>
+                    <button onClick={restaurer} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                        <RotateCcw className="w-3.5 h-3.5" /> Restaurer {selectedItem.length} seuils
+                    </button>
+                    <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
+                        <X className="w-4 h-4" /> Annuler
+                    </button>
+                </div>
             ) : (
                 <button onClick={RestoreSeuil} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
                     <RotateCcw className="w-3.5 h-3.5" /> Restaurer seuil

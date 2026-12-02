@@ -168,6 +168,7 @@ def UpdateConfiguration(id_configuration, valeur):
         if updated_id is not None:
             insert_configuration_statut(cur, updated_id, ID_STATUT_MODIFIER)
     cache_invalidate_prefix("configurations:")
+    cache_invalidate_prefix("config:")
     return True
 
 

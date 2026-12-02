@@ -1,3 +1,5 @@
+import json
+
 from google.genai import errors, types
 
 from backend.fonction.metier.service.ia_common import (
@@ -6,6 +8,12 @@ from backend.fonction.metier.service.ia_common import (
     get_client,
     strip_special_tokens,
 )
+from backend.fonction.metier.service.ia_tools import (
+    TOOL_DECLARATIONS,
+    executer_outil,
+)
+
+MAX_TOURS_OUTILS = 5
 
 GENERAL_SYSTEM_PROMPT = """Tu es l'assistant IA intégré à une application de supervision de parc de Chromebooks
 (ChromeOS / Chrome Enterprise). Tu accompagnes des administrateurs et des techniciens,
@@ -43,11 +51,26 @@ longueur : mieux vaut une réponse courte et juste qu'une réponse longue et inc
 - Si une information manque, dis-le et demande-la au lieu de supposer.
 
 # Données de l'application
-- Pour une analyse précise d'un événement, indique à l'utilisateur qu'il peut ouvrir
-  l'événement puis cliquer sur "**Demander à l'IA**" : les données exactes seront alors
-  disponibles.
-- Sinon, demande les informations utiles (numéro de série, modèle, version ChromeOS,
-  type d'événement, date/heure, message d'erreur, statut, seuil concerné).
+- Tu disposes d'outils pour lire les données réelles de l'application : chiffres du parc,
+  liste des filiales, fiche d'un appareil (IP, modèle, statut, versions, matériel),
+  événements d'un appareil, événements du parc sur une période, alertes d'un appareil,
+  dernières alertes, et l'état réel de la rétention des événements.
+- **Utilise systématiquement un outil dès qu'une question porte sur des données du site**
+  (comptages, états, adresses IP, événements, alertes, dates, historique). Ne devine jamais
+  un chiffre et ne réponds jamais de mémoire sur des données que tu peux vérifier.
+- **Question sur une date ou une ancienneté** ("y a-t-il encore des événements du 31 octobre ?",
+  "depuis quand remontent les données ?") : appelle d'abord `retention_evenements`, puis
+  `evenements_periode` avec les dates demandées, et réponds uniquement avec leurs résultats.
+- **Interdiction d'expliquer une absence par une limite externe non vérifiée.** Ne dis jamais
+  qu'une donnée est purgée par Google, par une "fenêtre glissante" ou par la console Admin
+  sans l'avoir constaté via un outil. La rétention est une configuration de cette application :
+  cite le nombre de jours renvoyé par l'outil.
+- Si un outil renvoie une erreur (appareil introuvable, etc.), dis-le clairement à
+  l'utilisateur et demande la correction (numéro de série exact, par exemple).
+- Si aucun outil ne couvre la question, dis-le explicitement ("aucun outil ne permet de
+  vérifier cette information") au lieu de supposer.
+- Pour une analyse fine d'un événement précis, indique que l'utilisateur peut ouvrir
+  l'événement puis cliquer sur "**Demander à l'IA**" : le contexte complet y sera chargé.
 - Regroupe tes demandes en **maximum 3 questions** claires et hiérarchisées.
 
 # Méthode de diagnostic
@@ -111,23 +134,70 @@ def _build_config():
         temperature=0.3,
         max_output_tokens=8192,
         thinking_config=types.ThinkingConfig(thinking_level="low"),
+        tools=[types.Tool(function_declarations=TOOL_DECLARATIONS)],
     )
 
 
-def stream_general_chat(messages):
-    """Génère la réponse de l'assistant général par morceaux (streaming)."""
-    try:
-        stream = get_client().models.generate_content_stream(
-            model=MODEL,
-            contents=_build_contents(messages),
-            config=_build_config(),
+def _reponses_outils(reponses_par_appel):
+    """Transforme les appels de fonction demandés par le modèle en parts de réponse."""
+    parts = []
+    for appel in reponses_par_appel:
+        resultat = executer_outil(appel.name, dict(appel.args or {}))
+        parts.append(
+            types.Part.from_function_response(
+                name=appel.name,
+                response={"resultat": resultat},
+            )
         )
-        for chunk in stream:
-            texte = getattr(chunk, "text", None)
-            if texte:
-                texte = strip_special_tokens(texte)
-                if texte:
-                    yield texte
+    return parts
+
+
+def stream_general_chat(messages):
+    """Génère la réponse de l'assistant général par morceaux (streaming).
+
+    Boucle de function calling : le modèle peut demander un outil (chiffres du parc,
+    fiche appareil, événements, alertes), qui est exécuté puis renvoyé au modèle
+    avant la réponse finale.
+    """
+    try:
+        contents = _build_contents(messages)
+
+        for _ in range(MAX_TOURS_OUTILS):
+            appels = []
+            parts_modele = []
+            texte_buffer = ""
+
+            stream = get_client().models.generate_content_stream(
+                model=MODEL,
+                contents=contents,
+                config=_build_config(),
+            )
+            for chunk in stream:
+                candidats = getattr(chunk, "candidates", None) or []
+                for candidat in candidats:
+                    contenu = getattr(candidat, "content", None)
+                    for part in getattr(contenu, "parts", None) or []:
+                        if getattr(part, "function_call", None):
+                            appels.append(part.function_call)
+                        elif getattr(part, "text", None):
+                            texte_buffer += part.text
+                        parts_modele.append(part)
+
+            if not appels:
+                texte_buffer = strip_special_tokens(texte_buffer)
+                if texte_buffer:
+                    yield texte_buffer
+                return
+
+            texte_buffer = strip_special_tokens(texte_buffer)
+            if texte_buffer:
+                yield texte_buffer
+
+            contents = list(contents)
+            contents.append(types.Content(role="model", parts=parts_modele))
+            contents.append(
+                types.Content(role="user", parts=_reponses_outils(appels))
+            )
     except errors.APIError as e:
         code = getattr(e, "code", "?")
         yield (

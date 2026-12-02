@@ -5,7 +5,6 @@ from backend.fonction.metier.repository.user import (
     get_role as get_roles_repo,
     list_users,
     role_exists,
-    get_id_role_actif,
     assigner_role,
     get_user_by_id,
     get_user_archived,
@@ -14,7 +13,7 @@ from backend.fonction.metier.repository.user import (
     insert_user_statut,
     get_liste_utilisateur_recent,
     get_user_auth_by_id,
-    update_user_mdp,
+    update_user,
 )
 from backend.fonction.metier.repository.statut import (
     ID_STATUT_CREER,
@@ -181,7 +180,6 @@ def getUsersPage(page=1, page_size=10):
             })
         return build_page(items, total, page, page_size)
 
-
 def getUsersArchivePage(page=1, page_size=10):
     with lecture() as cur:
         if cur is None:
@@ -199,7 +197,6 @@ def getUsersArchivePage(page=1, page_size=10):
             })
         return build_page(items, total, page, page_size)
 
-
 def archiver_user(id_user):
     with transaction() as cur:
         if cur is None:
@@ -210,28 +207,30 @@ def archiver_user(id_user):
         insert_user_statut(cur, id_user, ID_STATUT_SUPPRIMER)
         return True
 
-def update_user_password(id_user, new_pwd, old_pwd, confirm_mdp=""):
+def update_user_data(id_user, nom, email, new_pwd, confirm_mdp="", pwConfirmationUpdate=""):
+    nom = (nom or "").strip()
+    email = (email or "").strip()
     new_pwd = new_pwd or ""
-    old_pwd = old_pwd or ""
     confirm_mdp = confirm_mdp or ""
+    pwConfirmationUpdate = (pwConfirmationUpdate or "").strip()
 
     champs_manquants = []
-    if not old_pwd.strip():
-        champs_manquants.append("ancien mot de passe")
-    if not new_pwd.strip():
-        champs_manquants.append("nouveau mot de passe")
-    if not confirm_mdp.strip():
-        champs_manquants.append("confirmation du nouveau mot de passe")
+    if not pwConfirmationUpdate:
+        champs_manquants.append("mot de passe de confirmation")
 
     if champs_manquants:
         if len(champs_manquants) == 1:
             raise ValidationError(f"Le champ {champs_manquants[0]} est manquant.")
         raise ValidationError("Les champs suivants sont manquants : " + ", ".join(champs_manquants) + ".")
 
-    if len(new_pwd) < 6:
-        raise ValidationError("Le nouveau mot de passe doit contenir au moins 6 caractères.")
-    if new_pwd != confirm_mdp:
-        raise ValidationError("La confirmation du nouveau mot de passe ne correspond pas.")
+    if email and not EMAIL_RE.match(email):
+        raise ValidationError("L'email est invalide.")
+
+    if new_pwd:
+        if len(new_pwd) < 6:
+            raise ValidationError("Le nouveau mot de passe doit contenir au moins 6 caractères.")
+        if new_pwd != confirm_mdp:
+            raise ValidationError("La confirmation du nouveau mot de passe ne correspond pas.")
 
     with transaction() as cur:
         if cur is None:
@@ -241,11 +240,20 @@ def update_user_password(id_user, new_pwd, old_pwd, confirm_mdp=""):
         if user is None:
             raise NotFoundError("Utilisateur introuvable")
 
-        if not verifier_password(old_pwd, user[3]):
-            raise ValidationError("L'ancien mot de passe est incorrect.")
+        if not verifier_password(pwConfirmationUpdate, user[3]):
+            raise ValidationError("Le mot de passe de confirmation ne correspond pas à l'ancien mot de passe.")
 
-        mdp_hache = hasher_password(new_pwd)
-        update_user_mdp(cur, id_user, mdp_hache)
+        data_name = nom or user[1]
+        data_mail = email or user[2]
+
+        if data_mail != user[2]:
+            existant = get_user_by_email(cur, data_mail)
+            if existant is not None and existant[0] != id_user:
+                raise ConflictError("Cet email est déjà utilisé.")
+
+        data_pwd = hasher_password(new_pwd) if new_pwd else user[3]
+
+        update_user(cur, id_user, data_name, data_mail, data_pwd)
         insert_user_statut(cur, id_user, ID_STATUT_MODIFIER)
 
     return True

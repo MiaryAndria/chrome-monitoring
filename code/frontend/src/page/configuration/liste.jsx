@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getListeConfigurationPage, deleteConfiguration, getListeCategorieConfiguration } from '../../fonction/configurationFonction';
 import { useNavigate } from 'react-router-dom';
-import { Settings, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Settings, Plus, Pencil, Trash2, X } from 'lucide-react';
 import PageLayout from '../../components/PageLayout';
 import SelectDropdown from '../component/SelectDropdown';
 import GenericTable from '../../components/GenericTable';
@@ -53,15 +53,21 @@ function ConfigurationListe() {
         }
     }
 
+    const annuler = () => {
+        setDelete(false)
+        setSelectedItem([])
+    }
+
     const supprimerConfiguration = async () => {
         for (const id of selectedItem) {
             try {
                 await deleteConfiguration(id);
-                setRefresh(r => r + 1)
             } catch (e) {
                 setError(e.response?.data?.error);
             }
         }
+        setSelectedItem([]);
+        setRefresh(r => r + 1)
         setDelete(false);
     };
 
@@ -201,12 +207,17 @@ function ConfigurationListe() {
                             />
                         </div>
                         {deleteStatut ? (
-                            <button onClick={supprimerConfiguration}className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                                <Trash2 className="w-3.5 h-3.5" />Supprimer les {selectedItem.length} configurations sélectionnées
-                            </button>
+                            <div>
+                                <button onClick={supprimerConfiguration} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                                    <Trash2 className="w-3.5 h-3.5" /> Supprimer {selectedItem.length} configurations
+                                </button>
+                                <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
+                                    <X className="w-4 h-4" /> Annuler
+                                </button>
+                            </div>
                         ) : (
-                            <button onClick={deleteConfig}className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                                <Trash2 className="w-3.5 h-3.5" />Supprimer Configuration
+                            <button onClick={deleteConfig} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
+                                <Trash2 className="w-3.5 h-3.5" /> Supprimer Configuration
                             </button>
                         )}
                         <ResetFiltreButton actif={filtresActifs} onClick={reinitialiserFiltres} />

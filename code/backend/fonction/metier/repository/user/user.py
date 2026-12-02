@@ -111,15 +111,15 @@ def get_user_auth_by_id(cur, id_user):
     return cur.fetchone()
 
 
-def update_user_mdp(cur, id_user, mdp_hache):
+def update_user(cur, id_user, nom,email,mdp_hache):
     cur.execute(
         """
         UPDATE t_user
-        SET mdp = %s
+        SET nom=%s , email=%s , mdp = %s
         WHERE id = %s
         RETURNING id
         """,
-        (mdp_hache, id_user),
+        (nom,email,mdp_hache, id_user),
     )
     row = cur.fetchone()
     return row[0] if row else None

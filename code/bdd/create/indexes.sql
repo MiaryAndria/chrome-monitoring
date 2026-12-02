@@ -37,6 +37,7 @@ CREATE INDEX IF NOT EXISTS idx_t_device_statut_device_date
 CREATE INDEX IF NOT EXISTS idx_t_device_utilisateur_recent_device_date
     ON t_device_utilisateur_recent (id_device, date_observation DESC);
 
+
 -- ------------------------------------------------------------
 -- idx_t_device_date_creation
 -- Table      : t_device
@@ -87,3 +88,9 @@ ON t_device_utilisateur_recent (id_utilisateur);
 
 CREATE INDEX IF NOT EXISTS idx_t_rapport_device_device_type_time
 ON t_rapport_device (id_device, id_type_rapport, report_time DESC);
+
+CREATE INDEX idx_t_device_utilisateur_recent_device_date
+    ON t_device_utilisateur_recent (id_device, date_observation DESC);
+
+CREATE INDEX idx_t_device_utilisateur_recent_user
+    ON t_device_utilisateur_recent (id_utilisateur);

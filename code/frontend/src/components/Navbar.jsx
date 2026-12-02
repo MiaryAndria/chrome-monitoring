@@ -8,6 +8,7 @@ import { resetData } from '../fonction/importResetFonction';
 import { Logout, GetMe } from "../fonction/userFonction";
 import { getNombreAlerteNouvelle, getNouvellesAlertes } from '../fonction/alerteFonction';
 import { exporterAppareilsExcel, exporterFilialesExcel, exporterImprimantesExcel } from '../fonction/exportFonction';
+import { copyToClipboard } from '../fonction/utils/util';
 
 
 export default function Navbar() {
@@ -234,20 +235,11 @@ export default function Navbar() {
         }
     };
 
-    const handleCopySN = async (serialNumber) => {
+    const handleCopySN = async (id,serialNumber) => {
         if (!serialNumber) return;
-        try {
-            await navigator.clipboard.writeText(serialNumber);
-        } catch {
-            // Fallback si clipboard indisponible (ex: http://IP sans HTTPS)
-            const ta = document.createElement('textarea');
-            ta.value = serialNumber;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-        }
-        setCopiedSN(serialNumber);
+        const ok = await copyToClipboard(serialNumber);
+        if (!ok) return;
+        setCopiedSN(id);
         clearTimeout(copyTimer.current);
         copyTimer.current = setTimeout(() => setCopiedSN(null), 2000);
     };
@@ -518,11 +510,11 @@ export default function Navbar() {
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="text-zinc-300 font-mono">{a.serial_number}</span>
                                                     <button
-                                                        onClick={() => handleCopySN(a.serial_number)}
+                                                        onClick={() => handleCopySN(a.id,a.serial_number)}
                                                         className="text-zinc-500 hover:text-cyan-400 transition-colors p-0.5 cursor-pointer"
                                                         title="Copier le numéro de série"
                                                     >
-                                                        {copiedSN === a.serial_number ? (
+                                                        {copiedSN === a.id ? (
                                                             <Check className="w-3.5 h-3.5 text-emerald-400" />
                                                         ) : (
                                                             <Copy className="w-3.5 h-3.5" />
@@ -600,13 +592,13 @@ export default function Navbar() {
 
                                 <div className="config-dropdown-divider" />
                                 <button
-                                    onClick={() => { setOpenMenu(null); navigate('/profil/mot-de-passe'); }}
+                                    onClick={() => { setOpenMenu(null); navigate('/profil/update'); }}
                                     disabled={loading}
                                     className="config-dropdown-item"
                                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '0.5rem', width: '100%', textAlign: 'left' }}
                                 >
                                     <KeyRound className="w-4 h-4" />
-                                    <span>Changer mot de passe</span>
+                                    <span>Modifier compte </span>
                                 </button>
 
                                 {isAdmin && (

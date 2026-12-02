@@ -2,11 +2,9 @@ from datetime import datetime
 from typing import List
 from pydantic import BaseModel
 
-
 class UserLogin(BaseModel):
     email: str = ""
     mdp: str = ""
-
 
 class UserSignin(BaseModel):
     nom: str = ""
@@ -14,20 +12,19 @@ class UserSignin(BaseModel):
     mdp: str = ""
     confirm_mdp: str = ""
 
-
 class UserRoleUpdate(BaseModel):
     id_role: int
-    
     
 class UserRecentResponse(BaseModel):
     id :int 
     email:str
 
 class UserPasswordUpdate(BaseModel):
-    old_pwd: str = ""
+    nom: str = ""
+    email:str= ""
     mdp: str = ""
     confirm_mdp: str = ""
-    
+    pwdConfirmationUpdate: str = ""
 
 class UserResponse(BaseModel):
     id: int
