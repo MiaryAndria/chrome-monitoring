@@ -168,13 +168,17 @@ function DetailEvenement() {
 
                         {/* Infos appareil */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            
                             <div className="bg-zinc-900/60 rounded-xl p-4 border border-white/5">
+                            <button onClick={() => navigate(`/device/${ev.id_device}`)}>
                                 <p className="text-[10px] uppercase text-zinc-500 mb-1 flex items-center gap-1">
                                     <Monitor className="w-3 h-3" /> Appareil
                                 </p>
-                                <button onClick={() => navigate(`/device/${ev.id_device}`)}><p className="font-semibold text-zinc-100">{ev.modele || ev.serial_number || "—"}</p></button>
+                                <p className="font-semibold text-zinc-100">{ev.modele || ev.serial_number || "—"}</p>
                                 <p className="text-[11px] font-mono text-zinc-500">{ev.serial_number}</p>
+                                </button>
                             </div>
+                            
                             <div className="bg-zinc-900/60 rounded-xl p-4 border border-white/5">
                                 <p className="text-[10px] uppercase text-zinc-500 mb-1 flex items-center gap-1">
                                     <User className="w-3 h-3" /> Utilisateur récent
