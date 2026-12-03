@@ -345,12 +345,10 @@ def find_devices_paginated(cur, page=1, page_size=10, id_filiale=None,
     )
     return _rows_to_dicts(cur), total
 
-
 def get_device_detail(cur, id_device):
     cur.execute("SELECT * FROM v_device_detail WHERE id = %s", (id_device,))
     rows = _rows_to_dicts(cur)
     return rows[0] if rows else None
-
 
 def get_liste_version_by_device(cur, id_device):
     cur.execute(

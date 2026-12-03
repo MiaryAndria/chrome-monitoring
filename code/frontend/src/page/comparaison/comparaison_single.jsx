@@ -6,7 +6,7 @@ import SelectDropdown from "../component/SelectDropdown";
 import DeviceSelector from "./DeviceSelector";
 import ComparaisonResult from "./ComparaisonResult";
 import ComparaisonChart from "./ComparaisonChart";
-import { listeDeviceVersion, effectuerComparaisonSimple,toOptions } from "../../fonction/comparaisonFonction";
+import { listeDeviceVersion, effectuerComparaisonSimple, toOptions } from "../../fonction/comparaisonFonction";
 import "../../css/liste.css";
 import "../../css/filiale.css";
 
@@ -69,7 +69,6 @@ function ComparaisonSingle() {
 
     useEffect(() => {
         chargerVersions();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [device?.id]);
 
     return (

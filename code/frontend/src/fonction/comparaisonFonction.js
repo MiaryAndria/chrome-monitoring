@@ -10,7 +10,7 @@ export const listeComparaison = async () => {
     }
 };
 
-export const toOptions =async(versions) =>{
+export const toOptions =(versions) =>{
     const vus = new Set();
     const options = [];
     for (const v of versions || []) {
