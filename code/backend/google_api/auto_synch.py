@@ -22,6 +22,7 @@ from backend.fonction.metier.repository.synchronisation import (
     insert_synchronisation_statut,
     update_synchronisation_resultat,
     update_synchronisation_journal,
+    fermer_synchronisations_orphelines,
 )
 from backend.fonction.metier.service.event_service import delete_evenement
 from backend.fonction.metier.service.alerte_service import delete_alerte
@@ -38,10 +39,13 @@ PREMIERE_FENETRE_JOURS_DEFAUT = 90
 TZ_OFFSET_DEFAUT = 3
 SOURCE_DEFAUT = "google"
 CONFIG_SUPPRESSION_JOURS_DEFAUT = 30  
+# Au-delà de ce délai sans battement de cœur, une synchro est considérée morte.
+SYNC_INACTIF_MIN_DEFAUT = 15
 
 _verrou = threading.Lock()           # empêche deux synchros en même temps
 _arret = threading.Event()           # pour arrêter proprement la boucle
 _thread = None
+_premier_cycle = True                # au 1er cycle, toute synchro ouverte est orpheline
 
 
 def _tz_local():
@@ -83,6 +87,11 @@ def _journal_payload(suivi, statut=None):
     return {
         "statut": statut if statut is not None else suivi.get("statut"),
         "progression": _progression(etapes),
+        # Battement de cœur : réécrit toutes les 3 s par le thread de flush.
+        # Il distingue une synchro vivante mais silencieuse (étape longue sans
+        # log) d'une synchro réellement bloquée, et sert à clôturer les
+        # orphelines côté worker.
+        "maj": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "lancement": suivi.get("lancement"),
         "fenetre_debut": suivi.get("fenetre_debut"),
         "fenetre_fin": suivi.get("fenetre_fin"),
@@ -124,11 +133,65 @@ def _demarrer_flush_journal(suivi, id_sync, intervalle=3):
     thread = threading.Thread(target=boucle, daemon=True, name="flush-journal-sync")
     thread.start()
     return stop, thread
-    
+
+
+def cloturer_synchronisations_orphelines(minutes=None, toutes=False):
+    """Ferme en base les synchros restées « en cours » après un arrêt brutal.
+
+    Appelée au début de chaque cycle : le worker étant le seul à créer des
+    synchros, toute synchro encore ouverte à cet instant est orpheline
+    (redéploiement, kill, OOM, redémarrage serveur). Sans cela,
+    `/synchronisation/en-cours` renvoie indéfiniment la même ligne et l'écran
+    de suivi affiche « Synchronisation interrompue » en permanence.
+
+    ``toutes=True`` (démarrage du worker) ferme sans condition d'âge ; sinon on
+    ne ferme que les synchros sans battement de cœur depuis ``minutes``.
+    """
+    if not toutes and minutes is None:
+        minutes = get_int_configuration("SYNC_INACTIF_MINUTES", SYNC_INACTIF_MIN_DEFAUT)
+
+    conn = None
+    cur = None
+    try:
+        conn = get_connection()
+        if conn is None:
+            return 0
+        cur = conn.cursor()
+        ids = fermer_synchronisations_orphelines(cur, None if toutes else minutes)
+        conn.commit()
+        if ids:
+            logger.warning("Synchro(s) orpheline(s) clôturée(s) : %s", ids)
+        return len(ids)
+    except Exception:
+        logger.exception("Clôture des synchronisations orphelines impossible")
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+        return 0
+    finally:
+        if cur is not None:
+            try:
+                cur.close()
+            except Exception:
+                pass
+        if conn is not None:
+            close_connection(conn)
+
+
 def executer_synchronisation():
+    global _premier_cycle
+
     if not _verrou.acquire(blocking=False):
         logger.warning("Synchronisation déjà en cours, ce tour est ignoré")
         return False
+
+    # Nettoyage préalable : une synchro laissée ouverte par un process tué ne
+    # doit jamais rester « en cours » dans l'écran de suivi. Au tout premier
+    # cycle, aucune synchro ne peut tourner : on ferme tout sans condition.
+    cloturer_synchronisations_orphelines(toutes=_premier_cycle)
+    _premier_cycle = False
 
     conn = None
     cur = None

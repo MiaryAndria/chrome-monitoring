@@ -11,6 +11,7 @@ from .synchronisation_historique import (
     delete_synchronisation_historique,
     get_synchronisation_en_cours,
     get_statuts_synchronisation,
+    fermer_synchronisations_orphelines,
 )
 
 from .synchronisation_statut import insert_synchronisation_statut

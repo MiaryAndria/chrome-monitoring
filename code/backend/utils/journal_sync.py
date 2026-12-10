@@ -2,12 +2,15 @@ import io
 import logging
 import sys
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def _ligne(niveau, source, message):
+    # Horodatage UTC *avec* fuseau : sans le « +00:00 », le front (navigateur en
+    # UTC+3) interprétait la date comme une heure locale, soit 3 h de décalage,
+    # et croyait la synchro inactive depuis des heures alors qu'elle tournait.
     return {
-        "ts": datetime.now().isoformat(timespec="seconds"),
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "niveau": niveau,
         "source": source,
         "message": message,

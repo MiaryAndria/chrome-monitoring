@@ -7,7 +7,7 @@ import TableSkeleton from '../../components/skeletons/TableSkeleton';
 import usePaginatedData from '../../hooks/usePaginatedData';
 import SelectClair from '../component/SelectClair';
 import {getDetailSynchronisation,getListeSynchronisation,getSynchronisationEnCours,getStatutsSynchronisation,} from '../../fonction/synchronisationFonction';
-import { formatDate, formatDateTime,libelleStatut,tonStatut,StatutBadge,formatDuree,normaliserJournal,extraireEtapes,humaniserEtape } from '../../fonction/utils/util';
+import { formatDate, formatDateTime,libelleStatut,tonStatut,StatutBadge,formatDuree,normaliserJournal,extraireEtapes,humaniserEtape,formatInactivite,parseHorodatage } from '../../fonction/utils/util';
 import '../../css/events.css';
 import '../../css/synchronisation.css';
 
@@ -185,17 +185,21 @@ function SynchronisationListe() {
     // On affiche la synchro en cours ; à la fin elle reste 4 s en « Terminée ».
     const courante = enCours || termine;
     const estTermine = !enCours && !!termine;
-    const derniereActivite = enCours?.journal?.logs?.length
-        ? enCours.journal.logs[enCours.journal.logs.length - 1]?.ts
-        : enCours?.date_debut;
+    const journalCourant = normaliserJournal(courante?.journal);
+
+    // Fraîcheur réelle : le battement de cœur `maj` (réécrit toutes les 3 s par
+    // le backend) d'abord, sinon le dernier log, sinon la date de début.
+    const dernierLog = journalCourant.logs?.[journalCourant.logs.length - 1];
+    const derniereActivite = parseHorodatage(journalCourant.maj)
+        || parseHorodatage(dernierLog?.ts)
+        || parseHorodatage(enCours?.date_debut);
+    const inactiviteMs = enCours && derniereActivite && maintenant
+        ? Math.max(0, maintenant - derniereActivite.getTime())
+        : 0;
     const enCoursInterrompu = Boolean(
-        enCours
-        && derniereActivite
-        && maintenant
-        && maintenant - new Date(derniereActivite).getTime() > SYNC_INACTIF_MS
+        enCours && derniereActivite && maintenant && inactiviteMs > SYNC_INACTIF_MS
     );
 
-    const journalCourant = normaliserJournal(courante?.journal);
     const etapes = extraireEtapes(journalCourant);
     const clesConnues = new Set(ETAPES_DETAILS.map((etape) => etape.key));
     const etapesAffichees = [
@@ -341,7 +345,7 @@ function SynchronisationListe() {
                                 ) : enCoursInterrompu ? (
                                     <>
                                         <AlertTriangle size={12} />
-                                        Aucune mise à jour depuis 15 min
+                                        Aucune mise à jour depuis {formatInactivite(inactiviteMs)}
                                     </>
                                 ) : (
                                     <>

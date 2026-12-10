@@ -1,6 +1,15 @@
 import json
+from datetime import datetime, timezone
 
-from backend.fonction.metier.repository.statut import ID_STATUT_TERMINER
+from backend.fonction.metier.repository.statut import (
+    ID_STATUT_COMMENCER,
+    ID_STATUT_ECHEC,
+    ID_STATUT_EN_COURS,
+    ID_STATUT_TERMINER,
+)
+from backend.fonction.metier.repository.synchronisation.synchronisation_statut import (
+    insert_synchronisation_statut,
+)
 
 
 def insert_synchronisation_historique(cur, source, lancement, fenetre_debut, fenetre_fin):
@@ -136,3 +145,71 @@ def get_statuts_synchronisation(cur):
         """
     )
     return cur.fetchall()
+
+
+MESSAGE_ORPHELINE = (
+    "Synchronisation interrompue : le processus de synchronisation s'est arrêté "
+    "avant la fin (redémarrage, coupure ou blocage)."
+)
+
+
+def fermer_synchronisations_orphelines(cur, minutes=15):
+    """Clôture les synchros restées EN_COURS/COMMENCER sans battement de cœur.
+
+    Le worker est le seul à créer des synchros : au démarrage d'un cycle, toute
+    synchro encore ouverte est forcément orpheline (process tué, redéploiement,
+    OOM...). Sans cette clôture, `/synchronisation/en-cours` la renvoie
+    indéfiniment et l'écran de suivi affiche « Synchronisation interrompue »
+    pour toujours.
+
+    La fraîcheur est lue sur le battement de cœur `journal.maj` (écrit toutes
+    les 3 s par le thread de flush) ; à défaut, sur `date_debut` (anciennes
+    lignes sans `maj`).
+
+    ``minutes=None`` ferme *toutes* les synchros ouvertes, sans condition
+    d'âge : réservé au démarrage du worker, où rien ne peut tourner.
+    """
+    cur.execute(
+        """
+        SELECT h.id
+        FROM t_synchronisation_historique h
+        JOIN LATERAL (
+            SELECT ss.id_statut
+            FROM t_statut_synchronisation ss
+            WHERE ss.id_synchronisation = h.id
+            ORDER BY ss.date DESC, ss.id DESC
+            LIMIT 1
+        ) d ON true
+        WHERE d.id_statut IN (%s, %s)
+          AND (
+                %s::integer IS NULL
+                OR COALESCE(NULLIF(h.journal->>'maj', '')::timestamptz, h.date_debut)
+                   < now() - make_interval(mins => %s::integer)
+          )
+        """,
+        (
+            ID_STATUT_COMMENCER,
+            ID_STATUT_EN_COURS,
+            None if minutes is None else int(minutes),
+            None if minutes is None else int(minutes),
+        ),
+    )
+    ids = [row[0] for row in cur.fetchall()]
+    if not ids:
+        return []
+
+    fin = datetime.now(timezone.utc)
+    for id_sync in ids:
+        cur.execute(
+            """
+            UPDATE t_synchronisation_historique
+            SET date_fin = %s,
+                message = %s,
+                journal = COALESCE(journal, '{}'::jsonb)
+                          || jsonb_build_object('statut', 'ECHEC')
+            WHERE id = %s
+            """,
+            (fin, MESSAGE_ORPHELINE, id_sync),
+        )
+        insert_synchronisation_statut(cur, ID_STATUT_ECHEC, id_sync, fin)
+    return ids

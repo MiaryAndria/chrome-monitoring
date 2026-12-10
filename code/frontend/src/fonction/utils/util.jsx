@@ -125,6 +125,37 @@ export function formatDuree(valeur) {
     return `${minutes}m ${String(secondes).padStart(2, '0')}s`;
 }
 
+/** Durée « humaine » écoulée depuis un instant (ex. « 3 min », « 2 j »). */
+export function formatInactivite(millisecondes) {
+    const n = Number(millisecondes);
+    if (!Number.isFinite(n) || n < 0) return '—';
+    const secondes = Math.round(n / 1000);
+    if (secondes < 60) return `${secondes} s`;
+    const minutes = Math.floor(secondes / 60);
+    if (minutes < 60) return `${minutes} min`;
+    const heures = Math.floor(minutes / 60);
+    if (heures < 24) return `${heures} h`;
+    return `${Math.floor(heures / 24)} j`;
+}
+
+/**
+ * Convertit un horodatage du journal en Date.
+ *
+ * Le backend écrit ses dates en UTC. Les anciennes lignes sont naïves
+ * (« 2026-12-08T05:23:38 ») et `new Date()` les interpréterait comme heure
+ * locale du navigateur : avec un navigateur en UTC+3, la synchro semblait
+ * inactive 3 h de plus que la réalité. On force donc UTC quand aucun fuseau
+ * n'est présent.
+ */
+export function parseHorodatage(valeur) {
+    if (!valeur) return null;
+    const texte = String(valeur).trim();
+    if (!texte) return null;
+    const sansFuseau = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(texte);
+    const date = new Date(sansFuseau ? `${texte.replace(' ', 'T')}Z` : texte);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /** Le journal peut arriver en objet JSON (jsonb) ou, selon le driver, en chaîne JSON. */
 export function normaliserJournal(journal) {
     if (!journal) return {};
