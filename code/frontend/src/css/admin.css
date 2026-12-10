@@ -501,16 +501,27 @@
   margin-left: 0;
 }
 
-/* Filet de sécurité : dans une colonne flex à hauteur contrainte, un enfant
-   défilant (`overflow-x: auto`) perd sa hauteur automatique et peut s'écraser
-   à 0 px → le bandeau s'affiche mais la liste paraît vide (bug visible
-   uniquement en mise en page bureau, la version mobile passant en colonne).
-   Le tableau garde donc toujours sa hauteur de contenu. */
+/* Les listes admin (configuration / seuil / statut) ne doivent plus dépendre
+   du calcul de hauteur flex : `.ev-main` est une colonne flex dont l'enfant
+   `.ad-table-wrap` (overflow-x: auto) est un conteneur défilant, donc
+   compressible à 0 px. Un simple reflow (police web chargée, barre de
+   défilement qui apparaît) suffisait à écraser le tableau → la liste
+   s'affichait puis disparaissait, uniquement en mise en page bureau (en
+   mobile `.ev-surface` passe en colonne et n'est pas concerné).
+   On repasse la zone principale en flux normal : la hauteur du tableau est
+   toujours celle de son contenu, la page défile normalement. */
 .ad-list .ev-main {
+  display: block;
   min-height: 0;
 }
 
 .ad-list .ad-table-wrap {
   flex: 0 0 auto;
+  min-height: 0;
 }
+
+.ad-list .ev-foot {
+  margin-top: 0;
+}
+
 
