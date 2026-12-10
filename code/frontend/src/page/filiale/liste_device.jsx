@@ -43,7 +43,10 @@ function ListeDeviceFiliale() {
     );
     const classeStatut = (status) => {
         const id = idStatutParNom.get(String(status || "").toUpperCase());
-        return statutClasseParId(id) || classeStatut(status);
+        // Repli sur la classe calculée à partir du libellé : appeler
+        // `classeStatut` ici provoquait une récursion infinie (pile dépassée →
+        // page blanche) dès qu'un statut n'avait pas d'id connu (1 à 4).
+        return statutClasseParId(id) || statutClasse(status);
     };
     const [modeles, setModeles] = useState([]);
     const [filialeInfo, setFilialeInfo] = useState(null);
