@@ -15,12 +15,12 @@ function Pagination({ page, pageSize, totalPages, total, loading, onPageChange, 
 
     return (
         <div className="flex flex-wrap justify-center items-center gap-4 mt-8 pb-4">
-            <label className="flex items-center gap-2 text-xs text-zinc-400">
+            <label className="flex items-center gap-2 text-xs text-[var(--sfi-slate)]">
                 Par page
                 <select
                     value={showAll ? 'all' : pageSize}
                     onChange={handleSizeChange}
-                    className="bg-zinc-900 border border-white/10 rounded-lg px-2 py-1 text-xs text-zinc-300 outline-none focus:border-cyan-500/50"
+                    className="bg-[var(--sfi-surface-2)] border border-[var(--sfi-line)] rounded-lg px-2 py-1 text-xs text-[var(--sfi-slate)] outline-none focus:border-[var(--sfi-teal-500)]"
                 >
                     <option value={5}>5</option>
                     <option value={10}>10</option>
@@ -52,7 +52,7 @@ function Pagination({ page, pageSize, totalPages, total, loading, onPageChange, 
                 </>
             )}
 
-            <span className="text-xs text-zinc-500">{totalLabel}</span>
+            <span className="text-xs text-[var(--sfi-placeholder)]">{totalLabel}</span>
         </div>
     );
 }

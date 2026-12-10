@@ -86,6 +86,15 @@ export const restaurerUtilisateur = async (id) => {
   }
 };
 
+export const supprimerUtilisateur = async (id) => {
+  try {
+    return await api_service.post(`/user/${id}/hard_delete`);
+  } catch (e) {
+    console.log(e);
+    return null;
+  }
+};
+
 export const updateUser = async (id, nom, email, mdp, confirm_mdp, pwdConfirmationUpdate) => {
   const response = await api_service.put(`/user/${id}/update`, {
     nom,

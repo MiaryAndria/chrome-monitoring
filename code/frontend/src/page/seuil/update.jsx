@@ -1,162 +1,132 @@
-import { useState, useEffect } from 'react';
-import { updateSeuil, getDetailSeuil, updateLimiteTypeSeuil } from '../../fonction/seuilFonction';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Pencil, ArrowLeft } from 'lucide-react';
-import PageLayout from '../../components/PageLayout';
-import SelectDropdown from '../component/SelectDropdown';
-import '../../css/liste.css';
-import '../../css/configuration.css';
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import AdminForm, { AdminField } from "../component/AdminForm";
+import SelectClair from "../component/SelectClair";
+import {getDetailSeuil,updateLimiteTypeSeuil,updateSeuil,} from "../../fonction/seuilFonction";
+import "../../css/admin.css";
 
 function SeuilUpdate() {
-    const [valeur, setValeur] = useState('');
-    const [sens, setSens] = useState('');
-    const [limite, setLimite] = useState(null);
-    const [limiteInput, setLimiteInput] = useState('');
-    const [unite, setUnite] = useState('%');
-    const [existedCle, setExistedCle] = useState('');
-    const [existedIdType, setExistedIdType] = useState('');
-    const [existedValeur, setExistedValeur] = useState('');
     const navigate = useNavigate();
     const { id } = useParams();
 
-    const getDetail = async (id) => {
-        try {
-            const d = await getDetailSeuil(id);
-            setExistedCle(d.cle);
-            setExistedIdType(d.id_type);
-            setExistedValeur(d.valeur);
-            setSens(d.sens || '>');
-            setLimite(d.limite ?? null);
-            setLimiteInput(d.limite == null ? '' : String(d.limite));
-            setUnite(d.unite || '%');
-        } catch (e) {
-            console.log(e);
-        }
-    };
+    const [existedCle, setExistedCle] = useState("");
+    const [existedIdType, setExistedIdType] = useState("");
+    const [existedValeur, setExistedValeur] = useState("");
+    const [valeur, setValeur] = useState("");
+    const [sens, setSens] = useState("");
+    const [limite, setLimite] = useState(null);
+    const [limiteInput, setLimiteInput] = useState("");
+    const [unite, setUnite] = useState("%");
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    const [error, setError] = useState(null);
-    const [success, setSuccess] = useState(null);
-
-    const updSeuil = async () => {
-        setError(null);
-        setSuccess(null);
-        const nouvelleValeur = valeur === '' ? existedValeur : valeur;
+    const get_detail_seuil = async () => {
         try {
-            const limiteValeur = limiteInput === '' ? null : Number(limiteInput);
-            const res = await updateLimiteTypeSeuil(existedIdType, limiteValeur);
-            const data = res?.data || {};
-            setLimite(data.limite ?? null);
-            setLimiteInput(data.limite == null ? '' : String(data.limite));
-            setSuccess("Limite du type de seuil mise à jour.");
-            await updateSeuil(id, existedIdType, nouvelleValeur, sens || undefined);
-            navigate('/liste/seuil');
+            const detail = await getDetailSeuil(id);
+            if (!detail) return;
+            setExistedCle(detail.cle || "");
+            setExistedIdType(detail.id_type);
+            setExistedValeur(detail.valeur ?? "");
+            setValeur(detail.valeur == null ? "" : String(detail.valeur));
+            setSens(detail.sens || ">");
+            setLimite(detail.limite ?? null);
+            setLimiteInput(detail.limite == null ? "" : String(detail.limite));
+            setUnite(detail.unite || "%");
         } catch (e) {
-            setError(e?.response?.data?.error || e?.response?.data?.detail || "Erreur lors de la mise à jour du seuil.");
+            console.error(e);
         }
     };
 
     useEffect(() => {
-        getDetail(id);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        get_detail_seuil();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id]);
 
+    const enregistrer = async () => {
+        setError("");
+        setSubmitting(true);
+        const nouvelleValeur = valeur === "" ? existedValeur : valeur;
+        try {
+            const limiteValeur = limiteInput === "" ? null : Number(limiteInput);
+            const res = await updateLimiteTypeSeuil(existedIdType, limiteValeur);
+            const data = res?.data || {};
+            setLimite(data.limite ?? null);
+            setLimiteInput(data.limite == null ? "" : String(data.limite));
+            await updateSeuil(id, existedIdType, nouvelleValeur, sens || undefined);
+            navigate("/liste/seuil");
+        } catch (e) {
+            setError(
+                e?.response?.data?.error
+                || e?.response?.data?.detail
+                || "Erreur lors de la mise à jour du seuil."
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     return (
-        <PageLayout
+        <AdminForm
             title="Modifier le seuil"
-            subtitle={`Mise à jour du seuil #${id}`}
-            titleIcon={Pencil}
+            error={error}
+            onCancel={() => navigate("/liste/seuil")}
+            onSubmit={enregistrer}
+            submitLabel="Mettre à jour"
+            submitting={submitting}
         >
-            <div className="config-form-container">
-                <div className="config-form">
-                    <div className="config-form-title">
-                        <div className="config-form-title-icon">
-                            <Pencil className="w-5 h-5" />
-                        </div>
-                        Modifier le seuil {existedCle}
-                    </div>
+            <AdminField label="Type">
+                <input
+                    type="text"
+                    className="ad-form-input"
+                    value={existedCle}
+                    disabled
+                />
+            </AdminField>
 
-                    <div className="config-form-group">
-                        <label className="config-form-label">Type</label>
-                        <input
-                            type="text"
-                            className="config-form-input"
-                            value={existedCle}
-                            disabled
-                        />
-                    </div>
+            <AdminField
+                label={`Valeur${unite === "%" ? " (%)" : " (entier)"}`}
+                hint={`Unité : ${unite === "%" ? "pourcentage (%)" : "valeur entière (int)"}${limite !== null && limite !== undefined ? ` — limite max actuelle : ${limite}${unite === "%" ? " %" : ""}` : " — aucune limite définie"}`}
+            >
+                <input
+                    type="number"
+                    className="ad-form-input"
+                    value={valeur}
+                    onChange={(e) => setValeur(e.target.value)}
+                    placeholder={String(existedValeur ?? "")}
+                    min={0}
+                    max={limite ?? undefined}
+                    step={1}
+                />
+            </AdminField>
 
-                    <div className="config-form-group">
-                        <label className="config-form-label">
-                            Valeur {unite === '%' ? '(%)' : '(entier)'}
-                        </label>
-                        <input
-                            type="number"
-                            className="config-form-input"
-                            value={valeur}
-                            onChange={(e) => setValeur(e.target.value)}
-                            placeholder={String(existedValeur ?? '')}
-                            min={0}
-                            max={limite ?? undefined}
-                            step={1}
-                        />
-                        <p className="text-xs text-zinc-500 mt-1">
-                            Unité : {unite === '%' ? 'pourcentage (%)' : 'valeur entière (int)'}
-                            {limite !== null && limite !== undefined ? ` — limite max actuelle : ${limite}${unite === '%' ? ' %' : ''}` : ' — aucune limite définie'}
-                        </p>
-                    </div>
+            <AdminField label="Sens de comparaison">
+                <SelectClair
+                    value={sens}
+                    options={[
+                        { value: ">", label: "Supérieur au seuil (>)" },
+                        { value: "<", label: "Inférieur au seuil (<)" },
+                    ]}
+                    onChange={setSens}
+                    placeholder="Choisir le sens"
+                />
+            </AdminField>
 
-                    <div className="config-form-group">
-                        <label className="config-form-label">Sens de comparaison</label>
-                        <SelectDropdown
-                            options={[
-                                { value: '>', label: 'Supérieur au seuil (>)' },
-                                { value: '<', label: 'Inférieur au seuil (<)' },
-                            ]}
-                            value={sens}
-                            onChange={(value) => setSens(value)}
-                            placeholder="Choisir le sens"
-                        />
-                    </div>
-
-                    <div className="config-form-group border-t border-white/10 pt-4">
-                        <label className="config-form-label">
-                            Limite du type de seuil {unite === '%' ? '(%)' : '(entier)'}
-                        </label>
-                        <input
-                            type="number"
-                            className="config-form-input"
-                            value={limiteInput}
-                            onChange={(e) => setLimiteInput(e.target.value)}
-                            placeholder={limite == null ? 'Aucune limite' : String(limite)}
-                            min={0}
-                            step={1}
-                        />
-                        <p className="text-xs text-zinc-500 mt-1">
-                            La limite doit être supérieure ou égale à la valeur du seuil.
-                        </p>
-                    </div>
-
-                    {error && (
-                        <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg">
-                            {error}
-                        </p>
-                    )}
-                    {success && (
-                        <p className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 p-2.5 rounded-lg">
-                            {success}
-                        </p>
-                    )}
-
-                    <div className="config-form-actions">
-                        <button onClick={() => navigate('/liste/seuil')} className="config-btn config-btn-ghost">
-                            <ArrowLeft className="w-4 h-4" /> Retour
-                        </button>
-                        <button onClick={updSeuil} className="config-btn config-btn-primary">
-                            <Pencil className="w-4 h-4" /> Mettre à jour la valeur
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </PageLayout>
+            <AdminField
+                label={`Limite du type${unite === "%" ? " (%)" : " (entier)"}`}
+                hint="La limite doit être supérieure ou égale à la valeur du seuil."
+            >
+                <input
+                    type="number"
+                    className="ad-form-input"
+                    value={limiteInput}
+                    onChange={(e) => setLimiteInput(e.target.value)}
+                    placeholder={limite == null ? "Aucune limite" : String(limite)}
+                    min={0}
+                    step={1}
+                />
+            </AdminField>
+        </AdminForm>
     );
 }
 

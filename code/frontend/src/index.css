@@ -1,6 +1,39 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+/* ==========================================================================
+   Base typographique — DM Sans (interface) / JetBrains Mono (données)
+   Les familles viennent de src/styles/tokens.css.
+   ========================================================================== */
+
+html {
+  font-family: var(--sfi-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sfi-font);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--sfi-font);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Chiffres, séries, dates et identifiants : toujours en mono + chiffres alignés */
+.sfi-num,
+.sfi-mono {
+  font-family: var(--sfi-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "ss01" 0;
+  letter-spacing: -0.01em;
+}
+
 /* Reset root defaults from template */
 #root {
   width: 100%;

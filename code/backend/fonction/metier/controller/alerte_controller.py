@@ -33,10 +33,9 @@ def nombre_alerte_resolue():
     return {"nombre": getNombreAlerteResolue()}
 
 
-@router.get("/tenAlerte", response_model=List[AlerteResume])
-def dix_alertes(limit: int = Query(10, ge=1, le=50)):
+@router.get("/five", response_model=List[AlerteResume])
+def dix_alertes(limit: int = Query(5, ge=1, le=50)):
     return getDernieresAlertes(limit)
-
 
 @router.get("/device", response_model=List[AlerteResume])
 def liste_device_alerte(date_debut: Optional[datetime] = None, date_fin: Optional[datetime] = None):

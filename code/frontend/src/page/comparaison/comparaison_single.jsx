@@ -1,127 +1,182 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, GitCompare } from "lucide-react";
-import PageLayout from "../../components/PageLayout";
-import SelectDropdown from "../component/SelectDropdown";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import DeviceSelector from "./DeviceSelector";
-import ComparaisonResult from "./ComparaisonResult";
-import ComparaisonChart from "./ComparaisonChart";
-import { listeDeviceVersion, effectuerComparaisonSimple, toOptions } from "../../fonction/comparaisonFonction";
-import "../../css/liste.css";
-import "../../css/filiale.css";
-
-const BTN_PRIMAIRE =
-    "px-4 py-2 text-sm font-semibold rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition-all disabled:opacity-40 cursor-pointer";
+import ComparaisonView from "./ComparaisonView";
+import SelectClair from "../component/SelectClair";
+import {effectuerComparaisonSimple,listeDeviceVersion,toOptions} from "../../fonction/comparaisonFonction";
+import "../../css/events.css";
+import "../../css/admin.css";
+import "../../css/comparaison.css";
 
 function ComparaisonSingle() {
     const navigate = useNavigate();
+
     const [selection, setSelection] = useState([]);
     const [versions, setVersions] = useState([]);
     const [versionA, setVersionA] = useState("");
     const [versionB, setVersionB] = useState("");
     const [resultat, setResultat] = useState(null);
+    const [comparaisonId, setComparaisonId] = useState(null);
     const [labels, setLabels] = useState({ a: "A", b: "B" });
     const [erreur, setErreur] = useState("");
+    const [railOuvert, setRailOuvert] = useState(true);
     const [chargement, setChargement] = useState(false);
 
     const device = selection[0] || null;
+    const deviceId = device?.id;
     const options = toOptions(versions);
+    const pret = Boolean(device && versionA && versionB && versionA !== versionB && options.length >= 2);
 
-    const chargerVersions = async () => {
+    // Remet l'écran à zéro avant de charger
+    const reinitialiserVersions = () => {
+        setVersions([]);
         setVersionA("");
         setVersionB("");
         setResultat(null);
+        setComparaisonId(null);
         setErreur("");
+    };
 
-        if (!device) {
-            setVersions([]);
-            return;
-        }
+    // Choisit les deux dernières versions par défaut (A = la plus récente de la liste)
+    const choisirVersionsParDefaut = (opts) => {
+        if (opts.length > 0) setVersionA(opts[opts.length - 1].value);
+        if (opts.length > 1) setVersionB(opts[opts.length - 2].value);
+    };
+
+    const chargerVersions = async () => {
+        reinitialiserVersions();
+        if (!deviceId) return;
 
         try {
-            const data = await listeDeviceVersion(device.id);
+            const data = await listeDeviceVersion(deviceId);
             const liste = data || [];
             setVersions(liste);
-            const opts = toOptions(liste);
-            setVersionA(opts.length ? opts[opts.length - 1].value : "");
-            setVersionB(opts.length > 1 ? opts[opts.length - 2].value : "");
+            choisirVersionsParDefaut(toOptions(liste));
         } catch (e) {
             console.log(e);
         }
     };
 
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        chargerVersions();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [deviceId]);
+
     const comparer = async () => {
+        if (!pret) return;
         setErreur("");
         try {
             setChargement(true);
-            const res = await effectuerComparaisonSimple(device?.id, versionA, versionB);
-            setResultat(res?.resultat || null);
+            const res = await effectuerComparaisonSimple(device.id, versionA, versionB);
+            const payload = res?.resultat ?? null;
+            setResultat(payload);
+            if (!payload) setErreur("La comparaison n'a renvoyé aucun résultat.");
+            setComparaisonId(res?.id_comparaison || null);
             setLabels({
-                a: `${device?.serial_number} · ${versionA}`,
-                b: `${device?.serial_number} · ${versionB}`,
+                a: `${device.serial_number} · ${versionA}`,
+                b: `${device.serial_number} · ${versionB}`,
             });
         } catch (e) {
-            setErreur(e?.response?.data?.error || e?.response?.data?.detail || "Erreur lors de la comparaison.");
+            setErreur(
+                e?.response?.data?.error
+                || e?.response?.data?.detail
+                || "Erreur lors de la comparaison."
+            );
         } finally {
             setChargement(false);
         }
     };
 
-    useEffect(() => {
-        chargerVersions();
-    }, [device?.id]);
-
     return (
-        <PageLayout
-            title="Comparaison simple"
-            subtitle="Un appareil, deux versions de ChromeOS"
-            titleIcon={GitCompare}
-            headerRight={
-                <button
-                    onClick={() => navigate("/comparaison/liste")}
-                    className="px-3 py-1.5 text-xs font-semibold text-zinc-300 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all"
-                >
-                    <ArrowLeft className="inline w-3.5 h-3.5 mr-1" /> Retour
+        <div className="ev ad-list cmps-page">
+            <header className="cmp-topbar">
+                <button type="button" className="cmp-back" onClick={() => navigate("/comparaison/liste")}>
+                    <ArrowLeft size={14} /> Retour
                 </button>
-            }
-            contentClassName="space-y-6"
-        >
-            <DeviceSelector maxSelection={1} selection={selection} onSelectionChange={setSelection} />
+                <div className="cmp-topbar-title">
+                    <h1>Comparaison simple</h1>
+                    <p>Un appareil, deux versions de ChromeOS</p>
+                </div>
+            </header>
 
-            {device && (
-                <div className="glass-panel rounded-2xl p-5 space-y-4">
-                    <div className="text-sm text-zinc-300">
-                        Appareil : <span className="font-mono text-zinc-100">{device.serial_number}</span>{" "}
-                        <span className="text-zinc-500">({device.modele || "modèle inconnu"})</span>
-                    </div>
+            <DeviceSelector
+                maxSelection={1}
+                selection={selection}
+                onSelectionChange={setSelection}
+            />
 
-                    {options.length < 2 ? (
-                        <p className="text-xs text-amber-300">
-                            Une seule version connue pour cet appareil — comparaison impossible.
-                        </p>
-                    ) : (
-                        <div className="flex flex-wrap items-end gap-4">
-                            <div>
-                                <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Version A</div>
-                                <SelectDropdown options={options} value={versionA} onChange={setVersionA} placeholder="Choisir" />
+            {device ? (
+                <section className={railOuvert ? "cmps-bottom" : "cmps-bottom rail-collapsed"}>
+                    <div className="cmps-config">
+                        <div className="cmps-config-toggle">
+                            <button type="button" onClick={() => setRailOuvert((o) => !o)} aria-label="Replier la configuration">
+                                {railOuvert ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+                            </button>
+                        </div>
+                        <div className="cmps-config-head">
+                            <span className="cmps-label">Appareil sélectionné</span>
+                            <strong>{device.serial_number}</strong>
+                            <small>{device.modele || "Modèle inconnu"}</small>
+                        </div>
+
+                        {options.length < 2 ? (
+                            <p className="cmpr-sub">
+                                Une seule version connue pour cet appareil : la comparaison est impossible.
+                            </p>
+                        ) : (
+                            <div className="cmps-fields">
+                                <label className="cmps-field">
+                                    <span>Version A</span>
+                                    <SelectClair
+                                        value={versionA}
+                                        options={options}
+                                        onChange={setVersionA}
+                                        placeholder="Choisir une version"
+                                    />
+                                </label>
+                                <label className="cmps-field">
+                                    <span>Version B</span>
+                                    <SelectClair
+                                        value={versionB}
+                                        options={options}
+                                        onChange={setVersionB}
+                                        placeholder="Choisir une version"
+                                    />
+                                </label>
                             </div>
-                            <div>
-                                <div className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Version B</div>
-                                <SelectDropdown options={options} value={versionB} onChange={setVersionB} placeholder="Choisir" />
-                            </div>
-                            <button onClick={comparer} disabled={chargement} className={BTN_PRIMAIRE}>
+                        )}
+
+                        <div className="cmps-actions">
+                            <button
+                                type="button"
+                                className="ev-btn ev-btn--primary"
+                                onClick={comparer}
+                                disabled={!pret || chargement}
+                            >
                                 {chargement ? "Comparaison…" : "Comparer"}
                             </button>
                         </div>
+
+                        {erreur ? <p className="ev-error">{erreur}</p> : null}
+                    </div>
+
+                    {resultat ? (
+                        <ComparaisonView
+                            resultat={resultat}
+                            labels={labels}
+                            comparaisonId={comparaisonId}
+                        />
+                    ) : (
+                        <div className="cmps-result-empty">
+                            Choisissez deux versions puis lancez la comparaison :
+                            le résultat s’affichera ici.
+                        </div>
                     )}
-
-                    {erreur && <p className="text-xs text-red-400">{erreur}</p>}
-                </div>
-            )}
-
-            <ComparaisonResult resultat={resultat} labels={labels} />
-            <ComparaisonChart resultat={resultat} labels={labels} />
-        </PageLayout>
+                </section>
+            ) : null}
+        </div>
     );
 }
 

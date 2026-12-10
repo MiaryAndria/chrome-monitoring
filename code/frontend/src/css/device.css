@@ -1,0 +1,1630 @@
+/* ==========================================================================
+   Device hub bento + sections — direction Clair SFI
+   ========================================================================== */
+
+.device-detail {
+  padding: 24px;
+  color: var(--sfi-slate);
+  font-family: var(--sfi-font);
+}
+
+.device-detail.dv-hub-page {
+  height: calc(100vh - 58px);
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- surface bento */
+
+.device-detail .dv-bento {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden; border-radius: 20px;
+  background: var(--sfi-surface);
+}
+
+/* ---------------------------------------------------------------- en-tête intégré */
+
+.device-detail .dv-bento-head,
+.device-detail .dv-section-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sfi-div);
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sfi-navy);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.device-detail .dv-back:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-teal-700);
+}
+
+.device-detail .dv-back:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.device-detail .dv-bento-head-text,
+.device-detail .dv-section-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.device-detail .dv-bento-title {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-bento-sub,
+.device-detail .dv-section-sub {
+  margin: 3px 0 0;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-hub-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sfi-success-bg);
+  color: var(--sfi-success-ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.device-detail .dv-hub-status.is-warning {
+  background: var(--sfi-warning-bg);
+  color: var(--sfi-warning-ink);
+}
+
+.device-detail .dv-hub-status.is-critical {
+  background: var(--sfi-critical-bg);
+  color: var(--sfi-critical-ink);
+}
+
+.device-detail .dv-hub-status.is-neutral {
+  background: var(--sfi-neutral);
+  color: var(--sfi-neutral-ink);
+}
+
+/* ---------------------------------------------------------------- corps bento */
+
+.device-detail .dv-bento-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.device-detail .dv-bento-left {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  flex: none;
+  min-height: 0;
+  padding: 18px 20px 16px;
+  border-right: 1px solid var(--sfi-div);
+  overflow-y: auto;
+}
+
+.device-detail .dv-block + .dv-block {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sfi-div);
+}
+
+.device-detail .dv-block-title {
+  margin: 0 0 10px;
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.device-detail .dv-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+}
+
+.device-detail .dv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  font-size: 11.5px;
+}
+
+.device-detail .dv-row dt {
+  flex: none;
+  color: var(--sfi-muted);
+}
+
+.device-detail .dv-row dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-row dd.dv-row-serial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.device-detail .dv-mono {
+  font-family: var(--sfi-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.device-detail .dv-inline-btn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sfi-muted);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.device-detail .dv-inline-btn:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-teal-700);
+}
+
+.device-detail .dv-inline-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+/* ---------------------------------------------------------------- export ancré */
+
+.device-detail .dv-export {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--sfi-div);
+}
+
+.device-detail .dv-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+  font-family: var(--sfi-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.device-detail .dv-export-btn:hover:not(:disabled) {
+  background: var(--sfi-bg);
+  color: var(--sfi-teal-700);
+}
+
+.device-detail .dv-export-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.device-detail .dv-export-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.device-detail .dv-export-panel {
+  display: flex;
+  gap: 6px;
+}
+
+.device-detail .dv-export-panel button {
+  flex: 1;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--sfi-div);
+  border-radius: 8px;
+  background: var(--sfi-surface);
+  color: var(--sfi-slate);
+  font-family: var(--sfi-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.device-detail .dv-export-panel button:hover {
+  background: var(--sfi-bg);
+  color: var(--sfi-teal-700);
+}
+
+.device-detail .dv-export-panel button:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+/* ---------------------------------------------------------------- cellules droite */
+
+.device-detail .dv-bento-right {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.device-detail .dv-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 18px 20px 14px;
+  border: 0;
+  border-left: 1px solid var(--sfi-div);
+  border-top: 1px solid var(--sfi-div);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.device-detail .dv-cell:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+.device-detail .dv-cell:nth-child(odd) {
+  border-left: 0;
+}
+
+.device-detail .dv-cell:hover {
+  background: var(--sfi-bg);
+}
+
+.device-detail .dv-cell:focus-visible {
+  outline: none;
+  box-shadow: inset var(--sfi-focus);
+}
+
+.device-detail .dv-cell-label {
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.device-detail .dv-cell-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.device-detail .dv-cell-value {
+  min-width: 0;
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.device-detail .dv-cell-value.is-empty {
+  font-family: var(--sfi-font);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.device-detail .dv-cell-unit {
+  color: var(--sfi-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.device-detail .dv-cell-sub {
+  margin-top: 6px;
+  color: var(--sfi-slate);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.device-detail .dv-cell-chevron {
+  align-self: flex-end;
+  margin-top: auto;
+  color: var(--sfi-muted);
+}
+
+.device-detail .dv-cell:hover .dv-cell-chevron {
+  color: var(--sfi-teal-700);
+}
+
+/* ---------------------------------------------------------------- états hub */
+
+.device-detail .dv-hub-loading,
+.device-detail .dv-hub-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 42px 24px;
+  border: 1px solid var(--sfi-border);
+  border-radius: 20px;
+  background: var(--sfi-surface);
+  color: var(--sfi-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.device-detail .dv-hub-empty svg {
+  margin-bottom: 8px;
+  color: var(--sfi-border-strong);
+}
+
+.device-detail .dv-hub-empty p {
+  margin: 0 0 14px;
+  color: var(--sfi-navy);
+  font-size: 13px;
+}
+
+.device-detail .dv-placeholder-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--sfi-border);
+  border-radius: 0;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-teal-700);
+  font-family: var(--sfi-font);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.device-detail .dv-placeholder-btn:hover {
+  background: var(--sfi-bg);
+}
+
+.device-detail .dv-placeholder-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+/* ---------------------------------------------------------------- section (provisoire) */
+
+.device-detail .dv-section-title {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-section-placeholder {
+  margin-top: 14px;
+  padding: 48px 24px;
+  border: 1px solid var(--sfi-border);
+  border-radius: 20px;
+  background: var(--sfi-surface);
+  color: var(--sfi-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.device-detail .dv-section-placeholder svg {
+  margin: 0 auto 10px;
+  color: var(--sfi-border-strong);
+}
+
+.device-detail .dv-section-placeholder p {
+  margin: 0 0 14px;
+  color: var(--sfi-slate);
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 1100px) {
+  .device-detail.dv-hub-page {
+    height: auto;
+    min-height: calc(100vh - 58px);
+  }
+
+  .device-detail .dv-bento {
+    height: auto;
+  }
+
+  .device-detail .dv-bento-body {
+    flex-direction: column;
+  }
+
+  .device-detail .dv-bento-left {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--sfi-div);
+    overflow: visible;
+  }
+
+  .device-detail .dv-bento-right {
+    grid-template-rows: repeat(3, minmax(160px, auto));
+  }
+}
+
+@media (max-width: 760px) {
+  .device-detail {
+    padding: 16px;
+  }
+
+  .device-detail .dv-bento-head,
+  .device-detail .dv-section-head {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .device-detail .dv-bento-title,
+  .device-detail .dv-section-title {
+    font-size: 18px;
+  }
+
+  .device-detail .dv-bento-right {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .device-detail .dv-cell {
+    border-left: 0;
+    border-top: 1px solid var(--sfi-div);
+  }
+
+  .device-detail .dv-cell:first-child {
+    border-top: 0;
+  }
+
+  .device-detail .dv-cell-value {
+    font-size: 32px;
+  }
+}
+
+/* ==========================================================================
+   Sections appareil — bento arrondi, rail de dates
+   ========================================================================== */
+
+.device-detail .dv-section-bento {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 106px);
+  overflow: hidden;
+  border: 1px solid var(--sfi-border);
+  border-radius: 20px;
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-section-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  margin-left: auto;
+}
+
+.device-detail .dv-section-date-label {
+  color: var(--sfi-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.device-detail .dv-section-date-value {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.device-detail .dv-section-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.device-detail .dv-date-rail {
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-section-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  padding: 18px 20px 20px;
+}
+
+.device-detail .dv-rail-hint {
+  margin: 0;
+  color: var(--sfi-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.device-detail .dv-rail-export {
+  margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------- panneaux bento */
+
+.device-detail .dv-panels {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  align-content: start;
+}
+
+.device-detail .dv-panel {
+  min-width: 0;
+  padding: 16px 18px; border-radius: 16px;
+  background: var(--sfi-surface-2);
+}
+
+.device-detail .dv-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.device-detail .dv-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sfi-navy);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.device-detail .dv-panel-title svg {
+  color: var(--sfi-teal-700);
+  flex: none;
+}
+
+.device-detail .dv-panel-meta {
+  min-width: 0;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-mono);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .span-4 { grid-column: span 4; }
+.device-detail .span-5 { grid-column: span 5; }
+.device-detail .span-6 { grid-column: span 6; }
+.device-detail .span-7 { grid-column: span 7; }
+.device-detail .span-8 { grid-column: span 8; }
+.device-detail .span-12 { grid-column: span 12; }
+
+.device-detail .dv-self-start { align-self: start; }
+
+.device-detail .dv-hint {
+  margin: 0;
+  color: var(--sfi-muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+/* ---------------------------------------------------------------- jauge */
+
+.device-detail .dv-gauge-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.device-detail .dv-gauge {
+  --dv-gauge-color: var(--sfi-teal-500);
+  display: grid;
+  place-items: center;
+  width: 164px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--dv-gauge-color) var(--dv-pct),
+    var(--sfi-bg) 0
+  );
+}
+
+.device-detail .dv-gauge.is-ok { --dv-gauge-color: var(--sfi-success); }
+.device-detail .dv-gauge.is-warn { --dv-gauge-color: var(--sfi-warning); }
+.device-detail .dv-gauge.is-hot { --dv-gauge-color: var(--sfi-critical); }
+
+.device-detail .dv-gauge-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 73%;
+  height: 73%;
+  border-radius: 50%;
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-gauge-value {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.device-detail .dv-gauge-label {
+  color: var(--sfi-muted);
+  font-size: 9px;
+  text-align: center;
+}
+
+.device-detail .dv-gauge-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.device-detail .dv-gauge-side div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.device-detail .dv-gauge-side span {
+  color: var(--sfi-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.device-detail .dv-gauge-side strong {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- statistiques */
+
+.device-detail .dv-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.device-detail .dv-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px; border-radius: 12px;
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-stat-label {
+  color: var(--sfi-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.device-detail .dv-stat-value {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.device-detail .dv-stat-value small {
+  margin-left: 3px;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-font);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.device-detail .dv-stat-sub {
+  color: var(--sfi-muted);
+  font-size: 10px;
+}
+
+.device-detail .dv-stat.is-warn .dv-stat-value { color: var(--sfi-warning-ink); }
+.device-detail .dv-stat.is-ok .dv-stat-value { color: var(--sfi-success-ink); }
+.device-detail .dv-stat.is-hot .dv-stat-value { color: var(--sfi-critical-ink); }
+
+/* ---------------------------------------------------------------- capteurs */
+
+.device-detail .dv-sensor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.device-detail .dv-sensor {
+  min-width: 0;
+  padding: 12px; border-radius: 12px;
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-sensor-name {
+  display: block;
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-sensor-value {
+  display: block;
+  margin: 4px 0 8px;
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.device-detail .dv-sensor-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sfi-bg);
+}
+
+.device-detail .dv-sensor-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sfi-teal-500);
+}
+
+.device-detail .dv-sensor.is-ok .dv-sensor-bar { background: var(--sfi-success); }
+.device-detail .dv-sensor.is-warn .dv-sensor-bar { background: var(--sfi-warning); }
+.device-detail .dv-sensor.is-hot .dv-sensor-bar { background: var(--sfi-critical); }
+.device-detail .dv-sensor.is-ok .dv-sensor-value { color: var(--sfi-success-ink); }
+.device-detail .dv-sensor.is-warn .dv-sensor-value { color: var(--sfi-warning-ink); }
+.device-detail .dv-sensor.is-hot .dv-sensor-value { color: var(--sfi-critical-ink); }
+
+/* ---------------------------------------------------------------- période */
+
+.device-detail .dv-period {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.device-detail .dv-period-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--sfi-line);
+}
+
+.device-detail .dv-period-total span {
+  color: var(--sfi-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.device-detail .dv-period-total strong {
+  color: var(--sfi-teal-700);
+  font-family: var(--sfi-mono);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.device-detail .dv-period-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.device-detail .dv-period-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--sfi-line);
+  color: var(--sfi-slate);
+  font-size: 11px;
+}
+
+.device-detail .dv-period-row:last-child {
+  border-bottom: 0;
+}
+
+.device-detail .dv-period-row strong {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.device-detail .dv-period-empty {
+  color: var(--sfi-muted);
+  font-size: 10px;
+}
+
+/* ---------------------------------------------------------------- graphiques */
+
+.device-detail .dv-chart-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.device-detail .dv-chart {
+  height: 230px;
+}
+
+.device-detail .dv-chart-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.device-detail .dv-chart-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--sfi-border);
+}
+
+/* ---------------------------------------------------------------- stockage */
+
+.device-detail .dv-storage-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.device-detail .dv-big-number {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.device-detail .dv-big-number.is-warn { color: var(--sfi-warning-ink); }
+.device-detail .dv-big-number.is-ok { color: var(--sfi-success-ink); }
+
+.device-detail .dv-big-caption {
+  display: block;
+  margin-top: 8px;
+  color: var(--sfi-muted);
+  font-size: 10px;
+}
+
+.device-detail .dv-capacity-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.device-detail .dv-capacity-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--sfi-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.device-detail .dv-capacity-head strong {
+  color: var(--sfi-navy);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.device-detail .dv-capacity-pct {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+}
+
+.device-detail .dv-capacity-pct strong {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.device-detail .dv-capacity-pct span {
+  color: var(--sfi-muted);
+  font-size: 10px;
+}
+
+.device-detail .dv-capacity-track {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sfi-bg);
+}
+
+.device-detail .dv-capacity-bar {
+  height: 100%;
+  flex: none;
+  background: var(--sfi-teal-500);
+}
+
+.device-detail .dv-capacity-bar.is-warn { background: var(--sfi-warning); }
+.device-detail .dv-capacity-bar.is-hot { background: var(--sfi-critical); }
+.device-detail .dv-capacity-bar.is-ok { background: var(--sfi-success); }
+.device-detail .dv-capacity-bar.is-free { background: var(--sfi-success); }
+
+.device-detail .dv-capacity-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+}
+
+.device-detail .dv-capacity-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.device-detail .dv-capacity-legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.device-detail .dv-capacity-legend i.is-used { background: var(--sfi-warning); }
+.device-detail .dv-capacity-legend i.is-free { background: var(--sfi-success); }
+
+/* ---------------------------------------------------------------- réseau */
+
+.device-detail .dv-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+}
+
+.device-detail .dv-kv > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.device-detail .dv-kv dt {
+  color: var(--sfi-muted);
+  font-size: 10px;
+}
+
+.device-detail .dv-kv dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 11.5px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.device-detail .dv-net-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.device-detail .dv-net-select {
+  width: 128px;
+  flex: none;
+  height: 30px;
+  padding-left: 10px;
+  font-size: 10.5px;
+}
+
+.device-detail .dv-net-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.device-detail .dv-net-card {
+  min-width: 0;
+  padding: 11px 12px; border-radius: 12px;
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-net-time {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-net-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+
+.device-detail .dv-net-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.device-detail .dv-net-field span {
+  color: var(--sfi-muted);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-net-field strong {
+  color: var(--sfi-navy);
+  font-size: 10.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- périphériques */
+
+.device-detail .dv-periph-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.device-detail .dv-periph-card {
+  min-width: 0;
+  padding: 13px; border-radius: 12px;
+  background: var(--sfi-surface);
+}
+
+.device-detail .dv-periph-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.device-detail .dv-periph-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--sfi-bg);
+  color: var(--sfi-teal-700);
+}
+
+.device-detail .dv-periph-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.device-detail .dv-periph-title strong {
+  color: var(--sfi-navy);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-periph-title span {
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-detail .dv-periph-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.device-detail .dv-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sfi-bg);
+  color: var(--sfi-slate);
+  font-family: var(--sfi-mono);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.device-detail .dv-tag.is-category {
+  background: var(--sfi-bg);
+  color: var(--sfi-teal-700);
+  font-family: var(--sfi-font);
+}
+
+/* ---------------------------------------------------------------- batterie */
+
+.device-detail .dv-battery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.device-detail .dv-health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sfi-bg);
+  color: var(--sfi-slate);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.device-detail .dv-health-badge.is-ok {
+  background: var(--sfi-success-bg);
+  color: var(--sfi-success-ink);
+}
+
+.device-detail .dv-health-badge.is-warn {
+  background: var(--sfi-warning-bg);
+  color: var(--sfi-warning-ink);
+}
+
+.device-detail .dv-battery-capacity {
+  color: var(--sfi-muted);
+  font-size: 10.5px;
+}
+
+.device-detail .dv-battery-capacity strong {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.device-detail .dv-battery-stats {
+  margin-top: 4px;
+}
+
+.device-detail .dv-health {
+  margin-top: 14px;
+}
+
+.device-detail .dv-health-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+}
+
+.device-detail .dv-health-head strong {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.device-detail .dv-health-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sfi-bg);
+}
+
+.device-detail .dv-health-bar {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.device-detail .dv-health-bar.is-ok { background: var(--sfi-success); }
+.device-detail .dv-health-bar.is-warn { background: var(--sfi-warning); }
+.device-detail .dv-health-bar.is-hot { background: var(--sfi-critical); }
+
+.device-detail .dv-battery-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sfi-line);
+}
+
+.device-detail .dv-battery-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.device-detail .dv-battery-details span {
+  color: var(--sfi-muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.device-detail .dv-battery-details strong {
+  color: var(--sfi-navy);
+  font-size: 11px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- vide / chargement */
+
+.device-detail .dv-empty-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 300px;
+  padding: 42px 24px;
+  border: 1px solid var(--sfi-border);
+  border-radius: 16px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-muted);
+  text-align: center;
+}
+
+.device-detail .dv-empty-panel svg {
+  margin-bottom: 6px;
+  color: var(--sfi-border-strong);
+}
+
+.device-detail .dv-empty-panel p {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.device-detail .dv-empty-panel span {
+  font-size: 11px;
+}
+
+.device-detail .dv-section-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: calc(100vh - 106px);
+  border: 1px solid var(--sfi-border);
+  border-radius: 20px;
+  background: var(--sfi-surface);
+  color: var(--sfi-muted);
+  font-size: 12px;
+}
+
+.device-detail .dv-section-loading p {
+  margin: 0;
+  color: var(--sfi-navy);
+}
+
+.device-detail .dv-spin {
+  animation: dv-spin 900ms linear infinite;
+}
+
+@keyframes dv-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------------------------------------------------------------- responsive sections */
+
+@media (max-width: 1240px) {
+  .device-detail .dv-gauge-wrap {
+    gap: 14px;
+  }
+
+  .device-detail .dv-gauge {
+    width: 140px;
+  }
+
+  .device-detail .dv-gauge-value {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .device-detail .span-4,
+  .device-detail .span-5,
+  .device-detail .span-6,
+  .device-detail .span-7 {
+    grid-column: span 6;
+  }
+
+  .device-detail .span-8,
+  .device-detail .span-12 {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 900px) {
+  .device-detail .dv-section-body {
+    flex-direction: column;
+  }
+
+  .device-detail .dv-section-main {
+    padding: 14px 16px 16px;
+  }
+
+  .device-detail .dv-net-grid,
+  .device-detail .dv-periph-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .device-detail .dv-battery-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .device-detail .dv-section-bento {
+    min-height: calc(100vh - 90px);
+  }
+
+  .device-detail .dv-section-head {
+    flex-wrap: wrap;
+  }
+
+  .device-detail .dv-section-date {
+    width: 100%;
+    align-items: flex-start;
+    margin-left: 46px;
+  }
+
+  .device-detail .dv-section-main {
+    padding: 12px;
+  }
+
+  .device-detail .dv-panels {
+    gap: 10px;
+  }
+
+  .device-detail .dv-panel {
+    padding: 14px;
+  }
+
+  .device-detail .span-4,
+  .device-detail .span-5,
+  .device-detail .span-6,
+  .device-detail .span-7,
+  .device-detail .span-8,
+  .device-detail .span-12 {
+    grid-column: span 12;
+  }
+
+  .device-detail .dv-storage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .device-detail .dv-gauge-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .device-detail .dv-gauge-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .device-detail .dv-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .device-detail .dv-net-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .device-detail .dv-net-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .device-detail .dv-section-loading {
+    min-height: calc(100vh - 90px);
+  }
+}
+
+
+/* ---------------------------------------------------------------- feedback douceur */
+
+/* Retirer les contours des panneaux et cartes posés sur la surface */
+.device-detail .dv-panel,
+.device-detail .dv-stat,
+.device-detail .dv-sensor,
+.device-detail .dv-net-card,
+.device-detail .dv-periph-card,
+.device-detail .dv-empty-panel {
+  border: 0;
+}
+
+.device-detail .dv-net-toolbar {
+  justify-content: flex-end;
+}
+
+.device-detail .dv-kv--row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.device-detail .dv-kv--row > div {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 3px;
+}
+
+.device-detail .dv-kv--row dd {
+  text-align: left;
+}
+
+/* Icône calendrier blanche sur une pastille teal */
+.device-detail .ev-datehide input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  cursor: pointer;
+  filter: brightness(0);
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .device-detail .dv-kv--row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .device-detail .dv-kv--row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* jauge circulaire : détail au survol */
+.dv-gauge { position: relative; }
+
+.dv-gauge-tip {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--sfi-surface);
+  border: 1px solid var(--sfi-border);
+  box-shadow: 0 8px 20px rgba(9, 64, 90, 0.14);
+  font-family: var(--sfi-mono);
+  font-size: 11px;
+  color: var(--sfi-navy);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+  z-index: 5;
+}
+
+.dv-gauge:hover .dv-gauge-tip {
+  opacity: 1;
+}

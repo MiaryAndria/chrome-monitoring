@@ -1,318 +1,445 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { Users, Search, Laptop, X, Building2, ChevronRight } from "lucide-react";
-import PageLayout from "../../components/PageLayout";
+import { Users, Search, Building2, X, List, LayoutGrid, ChevronRight, Laptop, ChevronLeft } from "lucide-react";
 import GenericTable from "../../components/GenericTable";
-import Pagination from "../../components/Pagination";
 import EmptyState from "../../components/EmptyState";
 import Skeleton from "../../components/Skeleton";
-import TableSkeleton from "../../components/skeletons/TableSkeleton";
-import ViewModeToggle from "../component/ViewModeToggle";
+import AnimatedNumber from "../../components/AnimatedNumber";
+import SelectClair from "../component/SelectClair";
 import FilialeDropdown from "../component/FilialeDropdown";
-import ResetFiltreButton from "../component/ResetFiltreButton";
 import usePaginatedData from "../../hooks/usePaginatedData";
-import useDebounce from "../../hooks/useDebounce";
 import { getListeFiliale } from "../../fonction/filialeFonction";
-import { getUtilisateursRecentPage, getUtilisateurRecentDevices } from "../../fonction/utilisateurFonction";
+import {getUtilisateursRecentPage,getUtilisateurRecentDevices,} from "../../fonction/utilisateurFonction";
 import { formatDateTime } from "../../fonction/utils/util";
-import '../../css/liste.css';
-import '../../css/filiale.css';
+import "../../css/events.css";
+import "../../css/utilisateurs.css";
 
 const filialeCourte = (path) => (path || "").split("/").pop() || path;
 
 function ListeUtilisateursEntreprise() {
     const navigate = useNavigate();
     const [listeFiliales, setListeFiliales] = useState([]);
-    const [filiale, setFiliale] = useState("");
     const [search, setSearch] = useState("");
-    const debouncedSearch = useDebounce(search, 300);
+    const [filiale, setFiliale] = useState("");
+    const [applique, setApplique] = useState({ recherche: "", filiale: "" });
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [showAll, setShowAll] = useState(false);
     const [viewMode, setViewMode] = useState("grid");
+    const [railOuvert, setRailOuvert] = useState(true);
     const [selectedUser, setSelectedUser] = useState(null);
     const [devicesByUser, setDevicesByUser] = useState({});
     const [loadingDevices, setLoadingDevices] = useState(false);
-    const [reloadKey, setReloadKey] = useState(0);
 
-    const filtresUtilisateurs = {
-        filiale: filiale || undefined,
-        recherche: debouncedSearch || undefined,
-        reload: reloadKey,
+    const closeBtnRef = useRef(null);
+
+    const filtres = {
+        recherche: applique.recherche || undefined,
+        filiale: applique.filiale || undefined,
     };
 
-    const { items: utilisateurs, total, totalPages, loading, error, firstLoadDone } = usePaginatedData(
+    const { items: utilisateurs, total, totalPages, loading, error } = usePaginatedData(
         getUtilisateursRecentPage,
         showAll ? 1 : currentPage,
         showAll ? 10000 : pageSize,
-        filtresUtilisateurs
+        filtres
     );
 
     const chargerFiliales = async () => {
-        const data = await getListeFiliale();
-        setListeFiliales(data || []);
+        try {
+            const data = await getListeFiliale();
+            setListeFiliales(data || []);
+        } catch (e) {
+            console.log(e);
+        }
     };
 
-    const filtresCharges = useRef(false);
     useEffect(() => {
-        if (!firstLoadDone || filtresCharges.current) return;
-        filtresCharges.current = true;
         chargerFiliales();
-    }, [firstLoadDone]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     useEffect(() => {
-        setCurrentPage(1);
-    }, [filiale, search, debouncedSearch]);
+        if (!selectedUser) return;
+        closeBtnRef.current?.focus();
 
-    const filtresActifs = filiale !== "" || search !== "";
+        const onKey = (e) => {
+            if (e.key === "Escape") setSelectedUser(null);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [selectedUser]);
+
+    const appliquerFiltres = () => {
+        setApplique({ recherche: search.trim(), filiale });
+        setCurrentPage(1);
+    };
 
     const reinitialiserFiltres = () => {
-        setFiliale("");
         setSearch("");
+        setFiliale("");
+        setApplique({ recherche: "", filiale: "" });
         setCurrentPage(1);
     };
 
-    const actualiser = () => {
-        setReloadKey((k) => k + 1);
-    };
-
-    const ouvrirDevices = async (user) => {
-        setSelectedUser(user);
-        if (devicesByUser[user.id]) return;
+    const ouvrirDevices = async (utilisateur) => {
+        setSelectedUser(utilisateur);
+        if (devicesByUser[utilisateur.id]) return;
 
         setLoadingDevices(true);
         try {
-            const devices = await getUtilisateurRecentDevices(user.id);
-            setDevicesByUser((prev) => ({ ...prev, [user.id]: devices || [] }));
+            const response = await getUtilisateurRecentDevices(utilisateur.id);
+            const devices = response;
+            setDevicesByUser((precedent) => ({ ...precedent, [utilisateur.id]: devices }));
         } finally {
             setLoadingDevices(false);
         }
     };
 
-    const columns = [
+    const filtresActifs = applique.recherche !== "" || applique.filiale !== "";
+
+    const colonnes = [
         {
-            header: "Utilisateur", className: "w-[32%]", render: (u) => (
-                <span className="font-semibold text-zinc-100">{u.email}</span>
-            )
+            header: "Utilisateur",
+            render: (u) => <strong>{u.email}</strong>,
         },
         {
-            header: "Appareils", className: "w-[12%]", render: (u) => (
-                <span className="text-zinc-300">{u.nb_devices}</span>
-            )
+            header: "Filiale(s)",
+            render: (u) => (
+                <span>{(u.filiales || []).map(filialeCourte).join(" · ") || "—"}</span>
+            ),
         },
         {
-            header: "Filiales", className: "w-[28%]", render: (u) => (
-                <div className="flex flex-wrap gap-1">
-                    {(u.filiales || []).slice(0, 3).map((f) => (
-                        <span key={f} className="px-2 py-0.5 rounded text-[10px] bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                            {filialeCourte(f)}
-                        </span>
-                    ))}
-                </div>
-            )
+            header: "Appareils",
+            render: (u) => <span className="sfi-mono">{u.nb_devices ?? 0}</span>,
         },
         {
-            header: "Dernière activité", className: "w-[16%]", render: (u) => (
-                <span className="text-xs text-zinc-400">{formatDateTime(u.derniere_observation)}</span>
-            )
+            header: "Dernière activité",
+            render: (u) => (
+                <span className="sfi-mono">{formatDateTime(u.derniere_observation)}</span>
+            ),
         },
         {
-            header: "Actions", sticky: true, className: "w-[12%] text-right", render: (u) => (
+            header: "",
+            className: "text-right",
+            render: (u) => (
                 <button
+                    type="button"
+                    className="ev-action"
+                    style={{ height: 28 }}
                     onClick={() => ouvrirDevices(u)}
-                    className="config-btn config-btn-primary"
-                    style={{ padding: "0.4rem 0.75rem", fontSize: "0.7rem" }}
                 >
-                    <Laptop className="w-3.5 h-3.5" /> Appareils
+                    <Laptop size={12} /> Voir appareils
                 </button>
-            )
+            ),
         },
     ];
 
-    const devicesSelectionnes = selectedUser ? (devicesByUser[selectedUser.id] || []) : [];
+    const devicesSelectionnes = selectedUser
+        ? devicesByUser[selectedUser.id] || []
+        : [];
 
     return (
-        <PageLayout
-            title="Utilisateurs"
-            subtitle="Utilisateurs récents du parc et leurs appareils"
-            titleIcon={Users}
-            contentClassName="space-y-8"
-            headerRight={<ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />}
-        >
-            <div className="glass-panel rounded-2xl p-5 space-y-4 relative z-40">
-                <div className="relative max-w-md">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                    <input
-                        type="text"
-                        placeholder="Rechercher un utilisateur (email)…"
-                        value={search}
-                        onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/20 transition-all"
-                    />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5" /> Filiale :
-                    </span>
-                    <FilialeDropdown
-                        listeFiliales={listeFiliales}
-                        filiale={filiale}
-                        setFiliale={(valeur) => { setFiliale(valeur); setCurrentPage(1); }}
-                    />
-                    <ResetFiltreButton actif={filtresActifs} onClick={reinitialiserFiltres} />
-                </div>
-            </div>
-
-            {loading && utilisateurs.length === 0 ? (
-                viewMode === "table" ? <TableSkeleton /> : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {Array.from({ length: 8 }).map((_, i) => (
-                            <Skeleton key={i} className="h-44" />
-                        ))}
+        <div className="ev ur">
+            <section className="ev-band">
+                <div className="ev-band-grid" style={{ gridTemplateColumns: "1fr" }}>
+                    <div className="ev-band-cell ev-band-cell--center ur-band-cell">
+                        <span className="ev-band-label">
+                            Nombre d’utilisateurs récents disponibles dans ce parc ainsi que leur appareil
+                        </span>
+                        <span className="ev-band-value">
+                            <AnimatedNumber value={total || 0} />
+                        </span>
                     </div>
-                )
-            ) : error ? (
-                <EmptyState icon={Users} title="Impossible de charger les utilisateurs." />
-            ) : total === 0 ? (
-                <EmptyState
-                    icon={Users}
-                    title="Aucun utilisateur trouvé"
-                    subtitle={filtresActifs ? "Modifiez vos filtres" : "Aucune donnée enregistrée"}
-                />
-            ) : (
-                <>
-                    <div className="section-header flex justify-between items-center">
-                        <div>
-                            <h2 className="section-title">Utilisateurs récents</h2>
-                            <span className="section-count">
-                                {total} utilisateur{total > 1 ? "s" : ""}{!showAll ? ` — Page ${currentPage}/${totalPages}` : ""}
-                            </span>
+                </div>
+            </section>
+
+            <div className="ev-surface">
+                <aside className={railOuvert ? "ev-rail" : "ev-rail is-collapsed"}>
+                    <div className="ev-rail-head">
+                        <span className="ev-rail-title">Filtres</span>
+                        <button
+                            type="button"
+                            className="ev-rail-toggle"
+                            onClick={() => setRailOuvert((ouvert) => !ouvert)}
+                            aria-label={railOuvert ? "Replier les filtres" : "Déplier les filtres"}
+                        >
+                            {railOuvert ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+                        </button>
+                    </div>
+
+                    {railOuvert ? (
+                        <div className="ev-rail-body">
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Search size={11} /> Recherche
+                                </span>
+                                <input
+                                    className="ev-input"
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            appliquerFiltres();
+                                        }
+                                    }}
+                                    placeholder="rechercher par adresse email utilisateur récent"
+                                />
+                            </div>
+
+                            <div className="ur-filter-title">Filtre</div>
+
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Building2 size={11} /> Filiale
+                                </span>
+                                <FilialeDropdown
+                                    listeFiliales={listeFiliales}
+                                    filiale={filiale}
+                                    setFiliale={setFiliale}
+                                />
+                            </div>
+
+                            <div className="ev-actions">
+                                <button
+                                    type="button"
+                                    className="ev-btn ev-btn--primary"
+                                    onClick={appliquerFiltres}
+                                >
+                                    Filtrer
+                                </button>
+                                <button
+                                    type="button"
+                                    className="ev-btn ev-btn--ghost"
+                                    onClick={reinitialiserFiltres}
+                                >
+                                    Réinitialiser filtre
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                </aside>
+
+                <div className="ev-main">
+                    <div className="ev-toolbar">
+                        <span className="ev-label">{total} UTILISATEUR(S)</span>
+                        <label className="ev-pagesize">
+                            Par page
+                            <div className="ev-pagesize-dd">
+                                <SelectClair
+                                    value={showAll ? "all" : pageSize}
+                                    options={[
+                                        { value: 5, label: "5" },
+                                        { value: 10, label: "10" },
+                                        { value: "all", label: "Tout" },
+                                    ]}
+                                    onChange={(valeur) => {
+                                        if (valeur === "all") {
+                                            setShowAll(true);
+                                        } else {
+                                            setShowAll(false);
+                                            setPageSize(Number(valeur));
+                                        }
+                                        setCurrentPage(1);
+                                    }}
+                                />
+                            </div>
+                        </label>
+
+                        <div className="ev-toolbar-right">
+                            <div className="ev-seg">
+                                <button
+                                    type="button"
+                                    className={viewMode === "table" ? "ev-seg-btn is-active" : "ev-seg-btn"}
+                                    onClick={() => setViewMode("table")}
+                                    aria-label="Vue tableau"
+                                >
+                                    <List size={13} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className={viewMode === "grid" ? "ev-seg-btn is-active" : "ev-seg-btn"}
+                                    onClick={() => setViewMode("grid")}
+                                    aria-label="Vue grille"
+                                >
+                                    <LayoutGrid size={13} />
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    {viewMode === "table" ? (
-                        <GenericTable columns={columns} data={utilisateurs} />
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {utilisateurs.map((u) => (
-                                <div key={u.id} className="device-card group bg-cyan-500/5 border-cyan-500/30">
-                                    <div className="relative z-10">
-                                        <div className="flex items-center gap-3 mb-3">
-                                            <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                                <Users className="w-5 h-5" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-sm font-bold text-zinc-100 truncate" title={u.email}>{u.email}</p>
-                                                <p className="text-[10px] text-zinc-500">{u.nb_devices} appareil(s)</p>
-                                            </div>
-                                        </div>
 
-                                        <div className="flex flex-wrap gap-1 mb-3 min-h-[22px]">
-                                            {(u.filiales || []).slice(0, 3).map((f) => (
-                                                <span key={f} className="px-2 py-0.5 rounded text-[10px] bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                                                    {filialeCourte(f)}
-                                                </span>
-                                            ))}
-                                        </div>
-
-                                        <p className="text-[10px] text-zinc-500 mb-4">
-                                            Dernière activité : {formatDateTime(u.derniere_observation)}
-                                        </p>
-
-                                        <button
-                                            onClick={() => ouvrirDevices(u)}
-                                            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 transition-all"
-                                        >
-                                            Voir ses appareils
-                                            <ChevronRight className="w-4 h-4" />
-                                        </button>
+                    {loading && utilisateurs.length === 0 ? (
+                        <div className="ev-grid ur-grid" aria-hidden="true">
+                            {Array.from({ length: 6 }).map((_, index) => (
+                                <div key={index} className="ev-card ur-card ur-skeleton-card">
+                                    <div className="ur-card-head">
+                                        <Skeleton className="h-3.5 w-3/4 ur-skeleton" />
+                                        <Skeleton className="h-3 w-1/3 ur-skeleton" />
+                                        <Skeleton className="h-3 w-1/2 ur-skeleton" />
+                                    </div>
+                                    <div className="ur-card-foot">
+                                        <Skeleton className="h-7 w-28 ur-skeleton" />
                                     </div>
                                 </div>
                             ))}
                         </div>
-                    )}
-                    <Pagination
-                        page={currentPage}
-                        pageSize={pageSize}
-                        totalPages={totalPages}
-                        total={total}
-                        loading={loading}
-                        showAll={showAll}
-                        onPageChange={setCurrentPage}
-                        onPageSizeChange={(size) => {
-                            if (size === 'all') {
-                                setShowAll(true);
-                                setCurrentPage(1);
-                            } else {
-                                setShowAll(false);
-                                setPageSize(size);
-                                setCurrentPage(1);
+                    ) : error ? (
+                        <EmptyState icon={Users} title="Impossible de charger les utilisateurs." />
+                    ) : total === 0 ? (
+                        <EmptyState
+                            icon={Users}
+                            title="Aucun utilisateur trouvé"
+                            subtitle={
+                                filtresActifs
+                                    ? "Modifiez vos filtres pour élargir la recherche."
+                                    : "Aucune donnée enregistrée pour le moment."
                             }
-                        }}
-                    />
-                </>
-            )}
-
-            {selectedUser && createPortal(
-                <div className="modal-overlay" onClick={() => setSelectedUser(null)}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <div className="modal-header-left">
-                                <div className="modal-icon">
-                                    <Users className="w-5 h-5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="modal-title truncate" title={selectedUser.email}>{selectedUser.email}</div>
-                                    <div className="modal-subtitle">Appareils utilisés récemment</div>
-                                </div>
-                            </div>
-                            <button type="button" className="modal-close-btn" onClick={() => setSelectedUser(null)} aria-label="Fermer">
-                                <X className="w-4 h-4" />
-                            </button>
+                        />
+                    ) : viewMode === "table" ? (
+                        <div className="ur-table-wrap">
+                            <GenericTable columns={colonnes} data={utilisateurs} />
                         </div>
+                    ) : (
+                        <div className="ev-grid ur-grid">
+                            {utilisateurs.map((u) => {
+                                const nbDevices = Number(u.nb_devices) || 0;
+                                return (
+                                    <article key={u.id} className="ev-card ur-card">
+                                        <div className="ur-card-head">
+                                            <p className="ur-card-email" title={u.email}>
+                                                {u.email}
+                                            </p>
+                                            <p className="ur-card-filiale">
+                                                {(u.filiales || []).map(filialeCourte).join(" · ") || "—"}
+                                            </p>
+                                            <p className="ur-card-count">
+                                                <strong>{nbDevices}</strong>{" "}
+                                                appareil{nbDevices > 1 ? "s" : ""}
+                                            </p>
+                                        </div>
+                                        <div className="ur-card-foot">
+                                            <button
+                                                type="button"
+                                                className="ev-action ur-card-action"
+                                                onClick={() => ouvrirDevices(u)}
+                                            >
+                                                Voir appareils
+                                            </button>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    )}
 
-                        <div className="p-5 space-y-3 max-h-[60vh] overflow-y-auto">
-                            {loadingDevices && devicesSelectionnes.length === 0 ? (
-                                <p className="text-sm text-zinc-500">Chargement…</p>
-                            ) : devicesSelectionnes.length === 0 ? (
-                                <p className="text-sm text-zinc-500">Aucun appareil récent pour cet utilisateur.</p>
-                            ) : (
-                                devicesSelectionnes.map((d) => (
-                                    <button
-                                        key={d.id}
-                                        onClick={() => { setSelectedUser(null); navigate(`/device/${d.id}`); }}
-                                        className="w-full flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left hover:border-cyan-400/50 hover:bg-cyan-500/10 transition-all"
-                                    >
-                                        <span className="flex items-center gap-3 min-w-0">
-                                            <Laptop className="w-4 h-4 text-cyan-400 shrink-0" />
-                                            <span className="min-w-0">
-                                                <span className="block text-sm font-semibold text-zinc-100 truncate">
-                                                    {d.modele || d.device_id || `Appareil #${d.id}`}
+                    <div className="ev-foot">
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={loading || currentPage <= 1}
+                            onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                        >
+                            Précédent
+                        </button>
+                        <span>
+                            {currentPage} / {totalPages || 1}
+                        </span>
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={loading || currentPage >= totalPages}
+                            onClick={() => setCurrentPage((page) => page + 1)}
+                        >
+                            Suivant
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {selectedUser &&
+                createPortal(
+                    <div
+                        className="ur-modal-overlay"
+                        onClick={() => setSelectedUser(null)}
+                    >
+                        <div
+                            className="ur-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="ur-modal-title"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="ur-modal-head">
+                                <div className="ur-modal-head-text">
+                                    <h2 className="ur-modal-title" id="ur-modal-title">
+                                        Liste des devices que l’utilisateur a utilisé récemment
+                                    </h2>
+                                    <p className="ur-modal-email" title={selectedUser.email}>
+                                        {selectedUser.email}
+                                    </p>
+                                </div>
+                                <button
+                                    ref={closeBtnRef}
+                                    type="button"
+                                    className="ur-modal-close"
+                                    onClick={() => setSelectedUser(null)}
+                                    aria-label="Fermer"
+                                >
+                                    <X size={16} />
+                                </button>
+                            </div>
+
+                            <div className="ur-modal-body">
+                                {loadingDevices && devicesSelectionnes.length === 0 ? (
+                                    <div className="ur-modal-loading" aria-hidden="true">
+                                        {Array.from({ length: 3 }).map((_, index) => (
+                                            <div
+                                                key={index}
+                                                className="ur-device ur-device--skeleton"
+                                            >
+                                                <Skeleton className="h-3.5 w-2/3 ur-skeleton" />
+                                                <Skeleton className="h-3 w-1/2 ur-skeleton" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : devicesSelectionnes.length === 0 ? (
+                                    <p className="ur-modal-empty">
+                                        Aucun appareil récent pour cet utilisateur.
+                                    </p>
+                                ) : (
+                                    devicesSelectionnes.map((device) => (
+                                        <button
+                                            key={device.id}
+                                            type="button"
+                                            className="ur-device"
+                                            onClick={() => {
+                                                setSelectedUser(null);
+                                                navigate(`/device/${device.id_device ?? device.id}`);
+                                            }}
+                                        >
+                                            <span className="ur-device-text">
+                                                <span className="ur-device-model">
+                                                    {device.modele ||
+                                                        device.device_id ||
+                                                        `Appareil #${device.id}`}
                                                 </span>
-                                                <span className="block text-[10px] text-zinc-500 font-mono truncate">
-                                                    {d.serial_number || d.device_id || "—"}
+                                                <span className="ur-device-serial">
+                                                    {device.serial_number || device.device_id || "—"}
                                                 </span>
                                             </span>
-                                        </span>
-                                        <span className="text-[10px] text-zinc-500 whitespace-nowrap">
-                                            {formatDateTime(d.derniere_observation)}
-                                        </span>
-                                    </button>
-                                ))
-                            )}
+                                            <ChevronRight className="ur-device-arrow" size={15} />
+                                        </button>
+                                    ))
+                                )}
+                            </div>
                         </div>
-
-                        <div className="modal-footer">
-                            <button type="button" className="modal-close-action-btn" onClick={() => setSelectedUser(null)}>
-                                Fermer
-                            </button>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
-        </PageLayout>
+                    </div>,
+                    document.body
+                )}
+        </div>
     );
 }
 

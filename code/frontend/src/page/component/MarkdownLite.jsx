@@ -1,5 +1,3 @@
-import React from "react";
-
 function renderInline(text, keyPrefix) {
     const parts = [];
     const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
@@ -13,7 +11,7 @@ function renderInline(text, keyPrefix) {
         const token = match[0];
         if (token.startsWith("**")) {
             parts.push(
-                <strong key={`${keyPrefix}-${i++}`} className="font-semibold text-zinc-100">
+                <strong key={`${keyPrefix}-${i++}`} className="font-semibold text-[var(--sfi-navy)]">
                     {token.slice(2, -2)}
                 </strong>
             );
@@ -21,7 +19,7 @@ function renderInline(text, keyPrefix) {
             parts.push(
                 <code
                     key={`${keyPrefix}-${i++}`}
-                    className="px-1 py-0.5 rounded bg-black/40 text-cyan-300 text-[12px] font-mono"
+                    className="sfi-mono rounded border border-[var(--sfi-line)] bg-[var(--sfi-surface)] px-1 py-0.5 text-[11.5px] text-[var(--sfi-teal-700)]"
                 >
                     {token.slice(1, -1)}
                 </code>
@@ -45,7 +43,7 @@ export default function MarkdownLite({ text }) {
         blocks.push(
             <Tag
                 key={`list-${blocks.length}`}
-                className={`${list.ordered ? "list-decimal" : "list-disc"} ml-5 space-y-1 marker:text-cyan-400`}
+                className={`${list.ordered ? "list-decimal" : "list-disc"} ml-5 space-y-1 marker:text-[var(--sfi-teal-500)]`}
             >
                 {list.items.map((item, idx) => (
                     <li key={idx} className="pl-1">
@@ -67,7 +65,7 @@ export default function MarkdownLite({ text }) {
 
         if (/^---+$/.test(line.trim())) {
             flushList();
-            blocks.push(<hr key={`hr-${idx}`} className="border-white/10 my-3" />);
+            blocks.push(<hr key={`hr-${idx}`} className="my-3 border-[var(--sfi-line)]" />);
             return;
         }
 
@@ -77,8 +75,8 @@ export default function MarkdownLite({ text }) {
             const level = heading[1].length;
             const cls =
                 level <= 2
-                    ? "text-[13px] font-bold uppercase tracking-wide text-cyan-300 mt-3 pb-1 border-b border-cyan-500/20 first:mt-0"
-                    : "text-[13px] font-semibold text-zinc-100 mt-2";
+                    ? "text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--sfi-teal-700)] mt-3 pb-1 border-b border-[var(--sfi-line)] first:mt-0"
+                    : "text-[13px] font-semibold text-[var(--sfi-navy)] mt-2";
             blocks.push(
                 <p key={`h-${idx}`} className={cls}>
                     {renderInline(heading[2], `h-${idx}`)}
@@ -109,7 +107,7 @@ export default function MarkdownLite({ text }) {
 
         flushList();
         blocks.push(
-            <p key={`p-${idx}`} className="leading-relaxed text-zinc-300">
+            <p key={`p-${idx}`} className="leading-relaxed text-[var(--sfi-slate)]">
                 {renderInline(line, `p-${idx}`)}
             </p>
         );
@@ -117,5 +115,5 @@ export default function MarkdownLite({ text }) {
 
     flushList();
 
-    return <div className="space-y-2 text-[13px]">{blocks}</div>;
+    return <div className="space-y-2 text-[13px] text-[var(--sfi-slate)]">{blocks}</div>;
 }

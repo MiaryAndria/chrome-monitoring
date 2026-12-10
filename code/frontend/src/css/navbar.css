@@ -1,0 +1,901 @@
+/* ==========================================================================
+   Navbar « Clair SFI » — injectée dans le shell des pages privées.
+   Spécificité renforcée par .sfi-shell pour gagner sur les styles hérités.
+   ========================================================================== */
+
+.sfi-shell {
+  background: var(--sfi-bg);
+}
+
+.sfi-shell .header-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 58px;
+  padding: 0 20px;
+  background: var(--sfi-navy);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 40;
+}
+
+.sfi-shell .brand-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.sfi-shell .brand-logo {
+  display: none;
+}
+
+.sfi-shell .brand-title {
+  font-family: var(--sfi-font);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--sfi-surface);
+}
+
+.sfi-shell .topnav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sfi-shell .topnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sfi-on-dark-2);
+  font-family: var(--sfi-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+/* pas d'icônes dans la barre : on garde le libellé seul (comme la maquette) */
+.sfi-shell .topnav .topnav-link > svg:first-child {
+  display: none;
+}
+
+.sfi-shell .topnav .topnav-link > svg:last-child {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+}
+
+.sfi-shell .topnav-link:hover {
+  background: rgba(228, 244, 247, 0.09);
+  color: var(--sfi-surface);
+}
+
+.sfi-shell .topnav-link-active {
+  background: var(--sfi-teal-500);
+  color: var(--sfi-surface);
+}
+
+.sfi-shell .topnav-link-active:hover {
+  background: var(--sfi-teal-500);
+}
+
+/* ==========================================================================
+   Menus déroulants — surfaces claires « Clair SFI »
+   ========================================================================== */
+
+.sfi-shell .nav-dropdown {
+  --dd-arrow-x: 20px;
+  position: relative;
+}
+
+.sfi-shell .nav-dropdown--icon {
+  --dd-arrow-x: 12px;
+}
+
+.sfi-shell .config-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  min-width: 218px;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 6px;
+  background: var(--sfi-surface);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(9, 64, 90, 0.18), 0 2px 6px rgba(9, 64, 90, 0.06);
+  overflow: visible;
+  transform-origin: top right;
+  animation: nav-dd-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* petite flèche de rattachement au déclencheur */
+.sfi-shell .config-dropdown::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: var(--dd-arrow-x);
+  width: 9px;
+  height: 9px;
+  background: var(--sfi-surface);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+@keyframes nav-dd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sfi-shell .config-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sfi-navy);
+  font-family: var(--sfi-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.sfi-shell .config-dropdown-item:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+}
+
+.sfi-shell .config-dropdown-item:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.sfi-shell .config-dropdown-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sfi-shell .config-dropdown-item.is-active {
+  background: var(--sfi-info-bg);
+  color: var(--sfi-teal-700);
+}
+
+.sfi-shell .nav-dd-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--sfi-placeholder);
+  transition: color 140ms ease;
+}
+
+.sfi-shell .config-dropdown-item:hover .nav-dd-icon,
+.sfi-shell .config-dropdown-item.is-active .nav-dd-icon {
+  color: var(--sfi-teal-500);
+}
+
+.sfi-shell .config-dropdown-item.is-active .nav-dd-icon {
+  color: var(--sfi-teal-700);
+}
+
+.sfi-shell .config-dropdown-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+
+.sfi-shell .config-dropdown-danger {
+  color: var(--sfi-critical-ink);
+}
+
+.sfi-shell .config-dropdown-danger:hover {
+  background: var(--sfi-critical-bg);
+  color: var(--sfi-critical-ink);
+}
+
+.sfi-shell .config-dropdown-danger .nav-dd-icon,
+.sfi-shell .config-dropdown-danger:hover .nav-dd-icon {
+  color: var(--sfi-critical-ink);
+}
+
+/* chevron animé quand le menu est ouvert */
+.sfi-shell .nav-dd-chevron {
+  transition: transform 180ms ease;
+}
+
+.sfi-shell .topnav-link[aria-expanded="true"] .nav-dd-chevron {
+  transform: rotate(180deg);
+}
+
+.sfi-shell .topnav-link.is-open:not(.topnav-link-active) {
+  background: rgba(228, 244, 247, 0.09);
+  color: var(--sfi-surface);
+}
+
+/* ==========================================================================
+   Menu du compte
+   ========================================================================== */
+
+.sfi-shell .nav-dd--user {
+  min-width: 252px;
+}
+
+.sfi-shell .nav-dd-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 11px;
+  background: var(--sfi-surface-2);
+  border-radius: 10px;
+}
+
+.sfi-shell .nav-dd-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--sfi-navy);
+  color: var(--sfi-surface);
+  font-family: var(--sfi-font);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sfi-shell .nav-dd-profile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sfi-shell .nav-dd-name {
+  font-family: var(--sfi-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sfi-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sfi-shell .nav-dd-mail {
+  font-family: var(--sfi-font);
+  font-size: 11px;
+  color: var(--sfi-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Cloche et panneau d'alertes
+   ========================================================================== */
+
+.sfi-shell .nav-bell,
+.sfi-shell .nav-icon-btn {
+  position: relative;
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.sfi-shell .nav-bell.is-open,
+.sfi-shell .nav-icon-btn.is-open {
+  background: rgba(228, 244, 247, 0.12);
+  color: var(--sfi-surface);
+}
+
+/* pastille de comptage : collée à la cloche, lisible sur le navy */
+.sfi-shell .nav-bell-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--sfi-navy);
+  border-radius: 999px;
+  background: var(--sfi-critical);
+  color: var(--sfi-surface);
+  font-family: var(--sfi-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(9, 64, 90, 0.35);
+}
+
+.sfi-shell .alerte-dropdown {
+  width: 322px;
+  max-height: min(72vh, 430px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.sfi-shell .alerte-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 12px 12px 11px;
+  border-bottom: 1px solid var(--sfi-line);
+  background: var(--sfi-surface);
+  border-radius: 14px 14px 0 0;
+}
+
+.sfi-shell .alerte-head-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--sfi-critical-bg);
+  color: var(--sfi-critical-ink);
+}
+
+.sfi-shell .alerte-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sfi-shell .alerte-head-title {
+  font-family: var(--sfi-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sfi-navy);
+  line-height: 1.2;
+}
+
+.sfi-shell .alerte-head-sub {
+  font-family: var(--sfi-font);
+  font-size: 11px;
+  color: var(--sfi-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sfi-shell .alerte-head-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--sfi-critical);
+  color: var(--sfi-surface);
+  font-family: var(--sfi-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sfi-shell .alerte-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.sfi-shell .alerte-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sfi-shell .alerte-list::-webkit-scrollbar-thumb {
+  background: var(--sfi-border-strong);
+  border: 2px solid var(--sfi-surface);
+  border-radius: 999px;
+}
+
+.sfi-shell .alerte-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 6px 9px 8px;
+  border-radius: 9px;
+  background: transparent;
+  transition: background 140ms ease;
+}
+
+.sfi-shell .alerte-item + .alerte-item {
+  border-top: 0;
+}
+
+.sfi-shell .alerte-item:hover {
+  background: var(--sfi-surface-2);
+}
+
+.sfi-shell .alerte-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: var(--sfi-critical);
+  box-shadow: 0 0 0 3px var(--sfi-critical-bg);
+}
+
+.sfi-shell .alerte-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sfi-shell .alerte-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sfi-shell .alerte-serial {
+  min-width: 0;
+  font-family: var(--sfi-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sfi-navy);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sfi-shell .alerte-type {
+  flex: none;
+  max-width: 46%;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sfi-warning-bg);
+  color: var(--sfi-warning-ink);
+  font-family: var(--sfi-font);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sfi-shell .alerte-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-top: 0;
+  font-family: var(--sfi-font);
+  font-size: 11px;
+  color: var(--sfi-muted);
+}
+
+.sfi-shell .alerte-user {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sfi-shell .alerte-sep {
+  flex: none;
+  color: var(--sfi-placeholder);
+}
+
+.sfi-shell .alerte-time {
+  flex: none;
+  font-family: var(--sfi-mono);
+  color: var(--sfi-slate);
+  font-variant-numeric: tabular-nums;
+}
+
+.sfi-shell .alerte-copy {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: -2px -2px 0 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sfi-muted);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.sfi-shell .alerte-copy:hover {
+  background: var(--sfi-surface);
+  color: var(--sfi-teal-700);
+}
+
+.sfi-shell .alerte-copy:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.sfi-shell .alerte-copy:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sfi-shell .alerte-copy.is-copied {
+  background: var(--sfi-success-bg);
+  color: var(--sfi-success-ink);
+}
+
+.sfi-shell .alerte-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 26px 16px;
+  text-align: center;
+  font-family: var(--sfi-font);
+  font-size: 10.5px;
+  color: var(--sfi-muted);
+}
+
+.sfi-shell .alerte-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-teal-500);
+}
+
+.sfi-shell .alerte-empty strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sfi-navy);
+}
+
+.sfi-shell .alerte-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--sfi-line);
+  border-radius: 0 0 14px 14px;
+  background: var(--sfi-surface);
+  color: var(--sfi-teal-700);
+  font-family: var(--sfi-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.sfi-shell .alerte-footer:hover {
+  background: var(--sfi-info-bg);
+}
+
+.sfi-shell .alerte-footer svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 140ms ease;
+}
+
+.sfi-shell .alerte-footer:hover svg {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sfi-shell .config-dropdown {
+    animation: none;
+  }
+
+  .sfi-shell .nav-dd-chevron,
+  .sfi-shell .alerte-footer svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .sfi-shell .header-container {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .sfi-shell .topnav {
+    gap: 2px;
+  }
+
+  .sfi-shell .topnav-link {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .sfi-shell .alerte-dropdown {
+    width: min(322px, calc(100vw - 20px));
+  }
+}
+
+
+/* --- modale d'export (thème clair) --- */
+.ex-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(9, 64, 90, 0.28);
+  backdrop-filter: blur(3px);
+}
+
+.ex-modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--sfi-surface);
+  border: 1px solid var(--sfi-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(9, 64, 90, 0.22);
+  overflow: hidden;
+}
+
+.ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--sfi-line);
+}
+
+.ex-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sfi-navy);
+}
+
+.ex-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-slate);
+  cursor: pointer;
+}
+
+.ex-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 20px 18px;
+}
+
+.ex-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--sfi-slate);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.ex-row:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+}
+
+.ex-row:has(.ex-check:checked) {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+}
+
+.ex-check {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--sfi-bg);
+  cursor: pointer;
+}
+
+.ex-check:checked {
+  background: var(--sfi-teal-500);
+}
+
+.ex-check:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--sfi-surface);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.ex-check:focus-visible {
+  outline: 2px solid var(--sfi-teal-500);
+  outline-offset: 2px;
+}
+
+.ex-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--sfi-line);
+}
+
+.ex-foot .ev-btn {
+  flex: none;
+  padding: 0 20px;
+  height: 34px;
+}
+
+/* --- progression d'export --- */
+.ex-progress {
+  width: 100%;
+  max-width: 360px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--sfi-surface);
+  border: 1px solid var(--sfi-border);
+  box-shadow: 0 24px 60px rgba(9, 64, 90, 0.22);
+  text-align: center;
+}
+
+.ex-progress h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sfi-navy);
+}
+
+.ex-progress p {
+  margin: 0 0 16px;
+  font-size: 11.5px;
+  color: var(--sfi-muted);
+}
+
+.ex-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sfi-surface-2);
+  overflow: hidden;
+}
+
+.ex-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--sfi-teal-500);
+  transition: width 220ms ease;
+}
+
+.ex-pct {
+  display: block;
+  margin-top: 12px;
+  font-family: var(--sfi-mono);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--sfi-navy);
+}
+
+/* --- accès backoffice dans le menu utilisateur --- */
+.nav-dd-footer-actions {
+  display: flex;
+  gap: 6px;
+  padding: 4px 6px 6px;
+}
+
+.nav-dd-footer-actions .config-dropdown-item {
+  flex: 1;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.nav-dd-backoffice {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-teal-700);
+}
+
+.nav-dd-backoffice:hover {
+  background: var(--sfi-bg);
+  color: var(--sfi-navy);
+}
+
+.nav-dd-backoffice .nav-dd-icon {
+  color: var(--sfi-teal-700);
+}
+
+/* --- navbar backoffice --- */
+.bo-pill {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(228, 244, 247, 0.09);
+  color: var(--sfi-on-dark-2);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bo-return {
+  margin-left: auto;
+  flex: none;
+}
+
+.bo-dropdown {
+  min-width: 218px;
+}
+

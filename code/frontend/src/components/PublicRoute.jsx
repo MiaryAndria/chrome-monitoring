@@ -13,7 +13,7 @@ export default function PublicRoute() {
             try {
                 await GetMe();
                 if (actif) setAuthenticated(true);
-            } catch (e) {
+            } catch {
                 if (actif) setAuthenticated(false);
             } finally {
                 if (actif) setChecking(false);
@@ -29,7 +29,8 @@ export default function PublicRoute() {
 
     if (checking) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#050508] text-sm text-zinc-400">
+            <div className="flex min-h-screen items-center justify-center gap-2.5 bg-[var(--sfi-bg)] text-sm text-[var(--sfi-slate)]">
+                <span className="login-spinner" aria-hidden="true" />
                 Chargement…
             </div>
         );

@@ -1,186 +1,150 @@
-import { useEffect, useState } from "react";
-import { Building2, Laptop, ChevronRight, Server, Activity, LayoutGrid, List, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, Building2, List, LayoutGrid, ChevronLeft, ChevronRight } from "lucide-react";
+import EmptyState from "../../components/EmptyState";
 import GenericTable from "../../components/GenericTable";
-import Pagination from "../../components/Pagination";
-import CardGridSkeleton from "../../components/skeletons/CardGridSkeleton";
 import usePaginatedData from "../../hooks/usePaginatedData";
-import useDebounce from "../../hooks/useDebounce";
-import '../../css/liste.css';
-import '../../css/filiale.css';
+import AnimatedNumber from "../../components/AnimatedNumber";
+import SelectClair from "../component/SelectClair";
 import { getListeFilialePage } from "../../fonction/filialeFonction";
+import "../../css/events.css";
 
-const CARD_VARIANTS = ['cyan', 'purple', 'emerald', 'amber'];
+const NF = new Intl.NumberFormat("fr-FR");
 
-function getOrgLabel(path) {
-    if (!path) return 'Organisation';
-    const parts = path.split('/').filter(Boolean);
-    return parts[parts.length - 1] || path;
-}
-
-function getOrgDepth(path) {
-    if (!path) return 0;
-    return path.split('/').filter(Boolean).length;
-}
+const nomCourt = (path) => (path || "").replace(/^\//, "").split("/").pop() || "—";
 
 function ListeFiliale() {
-    const [viewMode, setViewMode] = useState('grid');
-    const [currentPage, setCurrentPage] = useState(1);
+    const navigate = useNavigate();
+
+    const [search, setSearch] = useState("");
+    const [applique, setApplique] = useState("");
+    const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [showAll, setShowAll] = useState(false);
-    const [search, setSearch] = useState("");
-    const debouncedSearch = useDebounce(search, 300);
-    const navigate = useNavigate();
-    const [reloadKey, setReloadKey] = useState(0);
+    const [viewMode, setViewMode] = useState("grid");
+    const [railOuvert, setRailOuvert] = useState(true);
 
-    const filtresFiliale = { recherche: debouncedSearch || undefined, reload: reloadKey };
+    const filtres = useMemo(() => ({ recherche: applique || undefined }), [applique]);
 
-    const { items: filiales, total, totalPages, loading } = usePaginatedData(
+    const { items: filiales, total, totalPages, loading, error } = usePaginatedData(
         getListeFilialePage,
-        showAll ? 1 : currentPage,
+        showAll ? 1 : page,
         showAll ? 10000 : pageSize,
-        filtresFiliale
+        filtres
     );
 
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [search, debouncedSearch]);
-
-    const actualiser = () => {
-        setReloadKey((k) => k + 1);
-    };
-
-    const filialeColumns = [
-        { header: "ID", accessor: "id" },
-        { header: "Nom", render: (f) => <span className="font-bold text-zinc-100">{getOrgLabel(f.org_unit_path)}</span> },
-        { header: "Chemin Complet", render: (f) => <span className="text-zinc-400 text-xs font-mono">{f.org_unit_path}</span> },
-        { header: "Niveau", render: (f) => getOrgDepth(f.org_unit_path) > 1 ? <span className="badge badge-sm badge-outline text-emerald-400 border-emerald-500/30">Niveau {getOrgDepth(f.org_unit_path)}</span> : '-' },
-        { header: "Actions", render: (f) => (
-            <button onClick={() => navigate(`/filiale/${f.id}/devices`)} className="px-3 py-1.5 text-xs font-semibold text-zinc-300 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all flex items-center gap-1">
-                Voir devices <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-        ) }
-    ];
+    const colonnes = useMemo(() => [
+        { header: "Filiale", render: (f) => <strong>{nomCourt(f.org_unit_path)}</strong> },
+        { header: "Chemin", render: (f) => <span>{f.org_unit_path || "—"}</span> },
+        {
+            header: "Appareils",
+            render: (f) => (
+                <button type="button" className="ev-action" style={{ height: 26 }} onClick={() => navigate(`/filiale/${f.id}/devices`)}>
+                    Voir devices
+                </button>
+            ),
+        },
+    ], [navigate]);
 
     return (
-        <div className="space-y-8">
-                    <div className="glass-panel rounded-2xl p-5">
-                        <div className="relative max-w-md">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                            <input
-                                type="text"
-                                placeholder="Rechercher par unité organisationnelle…"
-                                value={search}
-                                onChange={e => setSearch(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50"
-                            />
-                        </div>
+        <div className="ev">
+            <section className="ev-band">
+                <div className="ev-band-grid" style={{ gridTemplateColumns: "1fr" }}>
+                    <div className="ev-band-cell ev-band-cell--center">
+                        <span className="ev-band-label">Nombre de filiales, unités organisationnelles disponibles</span>
+                        <span className="ev-band-value"><AnimatedNumber value={total || 0} /></span>
+                    </div>
+                </div>
+            </section>
+
+            <div className="ev-surface">
+                <aside className={railOuvert ? "ev-rail" : "ev-rail is-collapsed"}>
+                    <div className="ev-rail-head">
+                        <span className="ev-rail-title">Filtres</span>
+                        <button type="button" className="ev-rail-toggle" onClick={() => setRailOuvert((o) => !o)}>
+                            { railOuvert ? <ChevronLeft size={15} /> : <ChevronRight size={15} /> }
+                        </button>
                     </div>
 
-                    {/* Liste filiales */}
-                    <div>
-                        <div className="section-header flex justify-between items-center">
-                            <div>
-                                <h2 className="section-title">Filiales &amp; Unités Organisationnelles</h2>
-                                <h3 className="section-subtitle">Cliquez sur une filiale pour voir ses devices</h3>
-                                <span className="section-count">{total} unité(s)</span>
-                            </div>
-                            <div className="flex bg-zinc-900 rounded-lg p-1 border border-white/10">
-                                <button 
-                                    onClick={() => setViewMode('grid')}
-                                    className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-cyan-500/20 text-cyan-400' : 'text-zinc-500 hover:text-zinc-300'}`}
-                                    title="Vue en grille"
-                                >
-                                    <LayoutGrid className="w-4 h-4" />
-                                </button>
-                                <button 
-                                    onClick={() => setViewMode('table')}
-                                    className={`p-1.5 rounded-md transition-colors ${viewMode === 'table' ? 'bg-cyan-500/20 text-cyan-400' : 'text-zinc-500 hover:text-zinc-300'}`}
-                                    title="Vue en tableau"
-                                >
-                                    <List className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-
-                        {loading && filiales.length === 0 ? (
-                            <CardGridSkeleton />
-                        ) : filiales.length === 0 ? (
-                            <div className="empty-state">
-                                <Building2 className="empty-state-icon" />
-                                <p className="empty-state-title">Aucune filiale trouvée.</p>
-                                <p className="empty-state-subtitle">{search ? "Modifiez votre recherche" : "Lancez une synchronisation pour importer les données."}</p>
-                            </div>
-                        ) : (
-                            <>
-                                {viewMode === 'table' ? (
-                                    <GenericTable columns={filialeColumns} data={filiales} />
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                                        {filiales.map((f, index) => {
-                                            const variant = CARD_VARIANTS[index % CARD_VARIANTS.length];
-                                            const label = getOrgLabel(f.org_unit_path);
-                                            const depth = getOrgDepth(f.org_unit_path);
-
-                                            return (
-                                                <div
-                                                    key={f.id}
-                                                    className={`filiale-card filiale-card--${variant}`}
-                                                    onClick={() => navigate(`/filiale/${f.id}/devices`)}
-                                                >
-                                                    <div className="filiale-card-glow"></div>
-
-                                                    <div className="filiale-card-icon">
-                                                        <Building2 className="filiale-card-icon-svg" />
-                                                    </div>
-
-                                                    <div className="filiale-card-content">
-                                                        <h3 className="filiale-card-title" title={f.org_unit_path}>
-                                                            {label}
-                                                        </h3>
-                                                        <p className="filiale-card-path" title={f.org_unit_path}>
-                                                            {f.org_unit_path}
-                                                        </p>
-                                                        {depth > 1 && (
-                                                            <span className="filiale-depth-badge">Niveau {depth}</span>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="filiale-card-footer">
-                                                        <span className="filiale-card-id">
-                                                            <Server className="w-3 h-3" /> ID #{f.id}
-                                                        </span>
-                                                        <div className="filiale-see-btn">
-                                                            Voir devices <ChevronRight className="w-3.5 h-3.5" />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                                <Pagination
-                                    page={currentPage}
-                                    pageSize={pageSize}
-                                    totalPages={totalPages}
-                                    total={total}
-                                    loading={loading}
-                                    showAll={showAll}
-                                    onPageChange={setCurrentPage}
-                                    onPageSizeChange={(size) => {
-                                        if (size === 'all') {
-                                            setShowAll(true);
-                                            setCurrentPage(1);
-                                        } else {
-                                            setShowAll(false);
-                                            setPageSize(size);
-                                            setCurrentPage(1);
-                                        }
-                                    }}
+                    {railOuvert ? (
+                        <div className="ev-rail-body">
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico"><Search size={11} /> Recherche</span>
+                                <input
+                                    className="ev-input"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="rechercher par nom de filiale"
                                 />
-                            </>
-                        )}
+                            </div>
+
+                            <div className="ev-actions">
+                                <button type="button" className="ev-btn ev-btn--primary" onClick={() => { setApplique(search.trim()); setPage(1); }}>
+                                    Filtrer
+                                </button>
+                                <button type="button" className="ev-btn ev-btn--ghost" onClick={() => { setSearch(""); setApplique(""); setPage(1); }}>
+                                    Réinitialiser
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                </aside>
+
+                <div className="ev-main">
+                    <div className="ev-toolbar">
+                        <span className="ev-label">{NF.format(total || 0)} filiale(s)</span>
+                        <div className="ev-toolbar-right">
+                            <label className="ev-pagesize">
+                                Par page
+                                <div className="ev-pagesize-dd">
+                                    <SelectClair
+                                        value={showAll ? "all" : pageSize}
+                                        options={[{ value: 5, label: "5" }, { value: 10, label: "10" }, { value: "all", label: "Tout" }]}
+                                        onChange={(v) => {
+                                            if (v === "all") setShowAll(true);
+                                            else { setShowAll(false); setPageSize(Number(v)); }
+                                            setPage(1);
+                                        }}
+                                    />
+                                </div>
+                            </label>
+                            <div className="ev-seg">
+                                <button type="button" className={viewMode === "table" ? "ev-seg-btn is-active" : "ev-seg-btn"} onClick={() => setViewMode("table")}><List size={13} /></button>
+                                <button type="button" className={viewMode === "grid" ? "ev-seg-btn is-active" : "ev-seg-btn"} onClick={() => setViewMode("grid")}><LayoutGrid size={13} /></button>
+                            </div>
+                        </div>
                     </div>
+
+                    {error ? (
+                        <EmptyState icon={Building2} title="Impossible de charger les filiales." />
+                    ) : viewMode === "table" ? (
+                        <GenericTable columns={colonnes} data={filiales} />
+                    ) : (
+                        <div className="ev-grid" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+                            {filiales.map((f) => (
+                                <article className="ev-card" key={f.id} style={{ minHeight: 132, justifyContent: "space-between" }}>
+                                    <span className="ev-card-title" style={{ fontSize: 18, letterSpacing: "-0.01em" }}>
+                                        {nomCourt(f.org_unit_path)}
+                                    </span>
+                                    <button type="button" className="ev-action" onClick={() => navigate(`/filiale/${f.id}/devices`)}>
+                                        Voir devices →
+                                    </button>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+
+                    {!loading && total === 0 ? (
+                        <EmptyState icon={Building2} title="Aucune filiale trouvée" subtitle="Aucun résultat pour cette recherche." />
+                    ) : null}
+
+                    <div className="ev-foot">
+                        <button type="button" className="ev-pill" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Précédent</button>
+                        <span>{page} / {totalPages || 1}</span>
+                        <button type="button" className="ev-pill" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Suivant</button>
+                    </div>
+                </div>
+            </div>
         </div>
     );
 }

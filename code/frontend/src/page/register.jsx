@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { User, Mail, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
-import MouseSpotlight from "../components/MouseSpotlight";
+import { useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+import AuthBrand from "../components/AuthBrand";
 import { Register } from "../fonction/userFonction";
-import '../css/login.css';
+import "../css/login.css";
 
 function Inscription() {
     const [nom, setNom] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -24,106 +26,151 @@ function Inscription() {
             await Register(nom.trim(), email.trim(), password, confirm);
             navigate('/dashboard', { replace: true, state: { welcome: true } });
         } catch (err) {
-            setError(err.response?.data?.error || err.response?.data?.detail || "Impossible de créer le compte.");
+            setError(
+                err.response?.data?.error ||
+                err.response?.data?.detail ||
+                "Impossible de créer le compte."
+            );
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="login-container" data-theme="dark">
-            <div className="cyber-grid"></div>
-            <MouseSpotlight />
+        <div className="login-page">
+            <div className="login-shell">
 
-            <div className="login-card">
-                <div className="flex flex-col items-center mb-8">
-                    <div className="p-3 bg-cyan-500/10 rounded-2xl border border-cyan-500/30 mb-3">
-                        <UserPlus className="w-8 h-8 text-cyan-400" />
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-wider text-zinc-100">Créer un compte</h1>
-                    <p className="text-xs text-zinc-400 mt-1 flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Accès lecture seule par défaut
-                    </p>
-                </div>
+                {/* ---------------- panneau de marque ---------------- */}
+                <AuthBrand subtitle="Créez votre compte pour accéder à notre plateforme et superviser tous les Chromebooks de l'entreprise." />
 
-                <form onSubmit={register} className="space-y-5">
-                    <div>
-                        <label className="block text-xs font-medium text-zinc-400 mb-1.5">Nom</label>
-                        <div className="relative flex items-center">
-                            <User className="w-4 h-4 absolute left-3.5 text-zinc-500 z-10 pointer-events-none" />
-                            <input
-                                type="text"
-                                className="login-input"
-                                value={nom}
-                                onChange={(e) => { setNom(e.target.value); setError(''); }}
-                                placeholder="Saisissez votre nom complet"
-                                autoComplete="name"
-                            />
+                {/* ---------------- formulaire ---------------- */}
+                <section className="login-panel login-panel--register">
+                    <div className="login-content">
+                        <div className="login-head">
+                            <h1>S&apos;inscrire</h1>
                         </div>
+
+                        <form className="login-form login-form--register" onSubmit={register} noValidate>
+                            <div className="login-field">
+                                <label htmlFor="register-nom">Nom et prénom</label>
+                                <input
+                                    id="register-nom"
+                                    name="nom"
+                                    type="text"
+                                    autoComplete="name"
+                                    placeholder="Saisissez votre nom complet"
+                                    value={nom}
+                                    onChange={(e) => { setNom(e.target.value); setError(''); }}
+                                    aria-invalid={error ? 'true' : undefined}
+                                    required
+                                />
+                            </div>
+
+                            <div className="login-field">
+                                <label htmlFor="register-email">E-mail</label>
+                                <input
+                                    id="register-email"
+                                    name="email"
+                                    type="email"
+                                    inputMode="email"
+                                    autoComplete="email"
+                                    placeholder="adresse@email.com"
+                                    value={email}
+                                    onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                                    aria-invalid={error ? 'true' : undefined}
+                                    required
+                                />
+                            </div>
+
+                            <div className="login-field">
+                                <label htmlFor="register-password">Mot de passe</label>
+                                <div className="login-input-wrap">
+                                    <input
+                                        id="register-password"
+                                        name="password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="new-password"
+                                        placeholder="6 caractères minimum"
+                                        value={password}
+                                        onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                                        aria-invalid={error ? 'true' : undefined}
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="login-eye"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                        aria-pressed={showPassword}
+                                        title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                    >
+                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="login-field">
+                                <label htmlFor="register-confirm">Confirmation</label>
+                                <div className="login-input-wrap">
+                                    <input
+                                        id="register-confirm"
+                                        name="confirm"
+                                        type={showConfirm ? 'text' : 'password'}
+                                        autoComplete="new-password"
+                                        placeholder="Répétez le mot de passe"
+                                        value={confirm}
+                                        onChange={(e) => { setConfirm(e.target.value); setError(''); }}
+                                        aria-invalid={error ? 'true' : undefined}
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="login-eye"
+                                        onClick={() => setShowConfirm((prev) => !prev)}
+                                        aria-label={showConfirm ? 'Masquer la confirmation' : 'Afficher la confirmation'}
+                                        aria-pressed={showConfirm}
+                                        title={showConfirm ? 'Masquer la confirmation' : 'Afficher la confirmation'}
+                                    >
+                                        {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {error && (
+                                <div className="login-alert" role="alert">
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                        <circle cx="10" cy="10" r="8.25" stroke="currentColor" strokeWidth="1.6" />
+                                        <path d="M10 5.8v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                                        <circle cx="10" cy="14.1" r="1.05" fill="currentColor" />
+                                    </svg>
+                                    <span>{error}</span>
+                                </div>
+                            )}
+
+                            <button type="submit" className="login-submit" disabled={loading}>
+                                {loading ? (
+                                    <>
+                                        <span className="login-spinner" aria-hidden="true" />
+                                        Création en cours…
+                                    </>
+                                ) : (
+                                    'S\'inscrire'
+                                )}
+                            </button>
+                        </form>
+
+                        <footer className="login-foot">
+                            <p>Vous avez déjà un compte ?</p>
+                            <button
+                                type="button"
+                                className="login-register"
+                                onClick={() => navigate('/login')}
+                            >
+                                Se connecter
+                            </button>
+                        </footer>
                     </div>
-
-                    <div>
-                        <label className="block text-xs font-medium text-zinc-400 mb-1.5">Email</label>
-                        <div className="relative flex items-center">
-                            <Mail className="w-4 h-4 absolute left-3.5 text-zinc-500 z-10 pointer-events-none" />
-                            <input
-                                type="email"
-                                className="login-input"
-                                value={email}
-                                onChange={(e) => { setEmail(e.target.value); setError(''); }}
-                                placeholder="utilisateur@gmail.com"
-                                autoComplete="email"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-medium text-zinc-400 mb-1.5">Mot de passe</label>
-                        <div className="relative flex items-center">
-                            <KeyRound className="w-4 h-4 absolute left-3.5 text-zinc-500 z-10 pointer-events-none" />
-                            <input
-                                type="password"
-                                className="login-input"
-                                value={password}
-                                onChange={(e) => { setPassword(e.target.value); setError(''); }}
-                                placeholder="Saisissez un mot de passe (6 caractères min.)"
-                                autoComplete="new-password"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-medium text-zinc-400 mb-1.5">Confirmer le mot de passe</label>
-                        <div className="relative flex items-center">
-                            <KeyRound className="w-4 h-4 absolute left-3.5 text-zinc-500 z-10 pointer-events-none" />
-                            <input
-                                type="password"
-                                className="login-input"
-                                value={confirm}
-                                onChange={(e) => { setConfirm(e.target.value); setError(''); }}
-                                placeholder="Confirmez votre mot de passe"
-                                autoComplete="new-password"
-                            />
-                        </div>
-                    </div>
-
-                    {error && (
-                        <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg text-center">
-                            {error}
-                        </div>
-                    )}
-
-                    <button type="submit" className="login-button mt-3" disabled={loading}>
-                        {loading ? 'Création en cours…' : "S'inscrire"}
-                    </button>
-                </form>
-
-                <p className="text-xs text-zinc-400 text-center mt-6">
-                    Déjà un compte ?{' '}
-                    <Link to="/login" className="text-cyan-400 hover:text-cyan-300 font-medium">
-                        Se connecter
-                    </Link>
-                </p>
+                </section>
             </div>
         </div>
     );

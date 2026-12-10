@@ -11,7 +11,7 @@ function DateHeureFilter({
     onReset,
 }) {
     const inputClass =
-        "bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-zinc-300 outline-none focus:border-cyan-500/50";
+        "bg-[var(--sfi-surface-2)] border border-[var(--sfi-line)] rounded-lg px-3 py-1.5 text-xs text-[var(--sfi-slate)] outline-none focus:border-[var(--sfi-teal-500)]";
 
     const valeurDebut = dateDebut ? `${dateDebut}T${heureDebut || '00:00'}` : '';
     const valeurFin = dateFin ? `${dateFin}T${heureFin || '23:59'}` : '';
@@ -41,7 +41,7 @@ function DateHeureFilter({
     return (
         <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-zinc-500">Début (date et heure)</span>
+                <span className="text-[10px] text-[var(--sfi-placeholder)]">Début (date et heure)</span>
                 <input
                     type="datetime-local"
                     value={valeurDebut}
@@ -52,7 +52,7 @@ function DateHeureFilter({
             </div>
 
             <div className="flex flex-col gap-1">
-                <span className="text-[10px] text-zinc-500">Fin (date et heure)</span>
+                <span className="text-[10px] text-[var(--sfi-placeholder)]">Fin (date et heure)</span>
                 <input
                     type="datetime-local"
                     value={valeurFin}
@@ -64,14 +64,14 @@ function DateHeureFilter({
 
             <button
                 onClick={onFilter}
-                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-300 bg-white/5 border border-white/10 hover:bg-cyan-500/15 hover:text-cyan-400 hover:border-cyan-500/40 transition-all cursor-pointer"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-[var(--sfi-slate)] bg-[var(--sfi-surface-2)] border border-[var(--sfi-line)] hover:bg-[var(--sfi-info-bg)] hover:text-[var(--sfi-teal-700)] hover:border-[var(--sfi-teal-500)] transition-all cursor-pointer"
             >
                 Filtrer
             </button>
 
             <button
                 onClick={onReset}
-                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 bg-transparent border border-white/10 hover:bg-white/5 hover:text-zinc-200 hover:border-white/20 transition-all cursor-pointer"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-[var(--sfi-slate)] bg-transparent border border-[var(--sfi-line)] hover:bg-[var(--sfi-surface-2)] hover:text-[var(--sfi-navy)] hover:border-[var(--sfi-border)] transition-all cursor-pointer"
             >
                 Réinitialiser
             </button>

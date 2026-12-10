@@ -1,0 +1,135 @@
+/* ==========================================================================
+   SFI · Chrome Monitoring — tokens de design (direction « Clair SFI »)
+   PALETTE STRICTE : 8 couleurs, aucune autre n'est autorisée.
+
+     09405A  texte, navbar, éléments actifs
+     3F6B7B  texte secondaire
+     74D6B7  succès (remplace 5CC9A7)
+     F2B84B  avertissement
+     2789A0  icônes, graphiques, BORDURES
+     E4F4F7  cartes, tableaux, texte sur fond sombre
+     D64545  critique
+     D2E6EA  fond de page UNIQUEMENT
+
+   Les transparences (rgba) servent aux survols et aux fonds de badge :
+   ce sont les mêmes couleurs, pas des teintes ajoutées.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Helpers de mise en page des fiches détail (conservés ici, sans couleur)
+   -------------------------------------------------------------------------- */
+   
+.dv-row-stack {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.dv-row-stack dd {
+    width: 100%;
+    white-space: normal;      /* annule le nowrap */
+    overflow: visible;        /* annule l'ellipsis */
+    text-overflow: clip;
+    text-align: left;
+}
+
+.dv-user-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 160px;        /* scroll si beaucoup d'utilisateurs */
+    overflow-y: auto;
+}
+
+.dv-user-list li {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    overflow-wrap: anywhere;  /* les longs emails passent à la ligne */
+}
+
+.dv-count {
+    margin-left: 6px;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(9, 64, 90, 0.08);
+}
+
+:root {
+  /* --- Les 8 couleurs de la palette --- */
+  --sfi-navy: #09405A;
+  --sfi-slate: #3F6B7B;
+  --sfi-teal: #2789A0;
+  --sfi-mint: #74D6B7;
+  --sfi-amber: #F2B84B;
+  --sfi-red: #D64545;
+  --sfi-white: #E4F4F7;
+  --sfi-canvas: #D2E6EA;
+
+  /* --- Alias historiques (mêmes valeurs) --- */
+  --sfi-teal-500: var(--sfi-teal);
+  --sfi-teal-700: var(--sfi-navy);      /* 19657C supprimé → 09405A */
+  --sfi-success: var(--sfi-mint);       /* 5CC9A7 supprimé → 74D6B7 */
+  --sfi-warning: var(--sfi-amber);
+  --sfi-critical: var(--sfi-red);
+  --sfi-success-hover: rgba(116, 214, 183, 0.8);
+
+  /* --- Surfaces --- */
+  --sfi-surface: var(--sfi-white);            /* cartes, tableaux */
+  --sfi-bg: var(--sfi-canvas);                /* fond de page uniquement */
+  --sfi-surface-2: rgba(9, 64, 90, 0.05);     /* survol / ligne alternée */
+
+  /* --- Traits : couleur 2789A0, adoucie par l'opacité --- */
+  --sfi-border: rgba(39, 137, 160, 0.45);
+  --sfi-border-strong: rgba(39, 137, 160, 0.65);
+  --sfi-line: rgba(39, 137, 160, 0.28);
+  --sfi-div: rgba(39, 137, 160, 0.28);
+  --sfi-track: rgba(39, 137, 160, 0.16);
+
+  /* --- Textes --- */
+  --sfi-muted: var(--sfi-slate);
+  --sfi-placeholder: rgba(63, 107, 123, 0.72);
+
+  /* --- Sur fond sombre --- */
+  --sfi-on-dark: var(--sfi-white);
+  --sfi-on-dark-2: rgba(228, 244, 247, 0.72);
+  --sfi-navy-hover: var(--sfi-teal);
+
+  /* --- États : fonds translucides, texte toujours lisible --- */
+  --sfi-success-ink: var(--sfi-navy);
+  --sfi-success-bg: rgba(116, 214, 183, 0.22);
+
+  --sfi-warning-ink: var(--sfi-navy);
+  --sfi-warning-bg: rgba(242, 184, 75, 0.22);
+
+  --sfi-critical-ink: var(--sfi-navy);
+  --sfi-critical-bg: rgba(214, 69, 69, 0.14);
+
+  --sfi-info: var(--sfi-teal);
+  --sfi-info-ink: var(--sfi-navy);
+  --sfi-info-bg: rgba(39, 137, 160, 0.14);
+
+  --sfi-neutral: rgba(63, 107, 123, 0.12);
+  --sfi-neutral-ink: var(--sfi-slate);
+
+  /* --- Formes & profondeur --- */
+  --sfi-radius-card: 12px;
+  --sfi-radius-control: 8px;
+  --sfi-radius-pill: 999px;
+
+  --sfi-shadow: 0 1px 2px rgba(9, 64, 90, 0.06), 0 8px 24px rgba(9, 64, 90, 0.06);
+  --sfi-shadow-lg: 0 2px 4px rgba(9, 64, 90, 0.05), 0 24px 60px rgba(9, 64, 90, 0.14);
+  --sfi-focus: 0 0 0 3px rgba(39, 137, 160, 0.35);
+
+  /* --- Typographie ---
+     DM Sans  : interface, titres, libellés, texte courant.
+     JetBrains Mono : chiffres, séries, dates, identifiants techniques. */
+  --sfi-font: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --sfi-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono",
+    Consolas, monospace;
+}

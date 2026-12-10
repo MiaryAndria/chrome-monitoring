@@ -9,6 +9,159 @@ export const formatBytes = (bytes) => {
     return `${(num / Math.pow(1000, i)).toFixed(i > 2 ? 2 : 0)} ${sizes[i]}`;
 };
 
+export const tempTone = (temperature) => {
+    const value = Number(temperature);
+    if (!Number.isFinite(value)) return "";
+    if (value < 50) return "is-ok";
+    if (value < 70) return "is-warn";
+    return "is-hot";
+};
+
+export const humanizeKey = (key) => (
+    key
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (char) => char.toUpperCase())
+);
+
+export const formatField = (value) => {
+    if (value === null || value === undefined) return "—";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+};
+
+/* Classe CSS du badge de statut à partir de l'IDENTIFIANT (stable même si le
+   libellé est renommé) ; null si l'id est inconnu. */
+export const statutClasseParId = (id) => {
+    const n = Number(id);
+    if (n === 1) return "is-active";
+    if (n === 2) return "is-warning";
+    if (n === 3 || n === 4) return "is-neutral";
+    return null;
+};
+
+export const statutClasse = (valeur) => {
+    const statut = String(valeur || "INCONNU").toUpperCase();
+    if (statut === "ACTIVE") return "is-active";
+    if (statut === "DELINQUENT") return "is-warning";
+    if (statut === "DISABLED" || statut === "DEPROVISIONED") return "is-neutral";
+    return "is-neutral";
+};
+
+export const parseUtilisateurs = (valeur) => {
+    if (!valeur) return [];
+    if (Array.isArray(valeur)) return valeur.filter(Boolean);
+    return String(valeur)
+        .split(/[,;\n]+/)
+        .map((u) => u.trim())
+        .filter(Boolean);
+};
+
+export const formatSecondes = (valeur) => {
+    if (valeur === null || valeur === undefined || valeur === "") return "—";
+    const n = Number(valeur);
+    if (!Number.isFinite(n)) return "—";
+    if (n >= 60) {
+        const minutes = Math.floor(n / 60);
+        const secondes = Math.round(n % 60);
+        return `${minutes}m ${String(secondes).padStart(2, "0")}s`;
+    }
+    return `${Number.isInteger(n) ? n : n.toFixed(1)}s`;
+};
+
+export const tonStatut = (statut) => {
+    const cle = String(statut || "").toUpperCase();
+    if (cle === "TERMINER") return "success";
+    if (cle === "ECHEC") return "danger";
+    if (cle === "EN_COURS" || cle === "COMMENCER") return "warning";
+    return "neutral";
+};
+
+const LIBELLES_STATUT = {
+    TERMINER: "Terminé",
+    ECHEC: "Échec",
+    EN_COURS: "En cours",
+    COMMENCER: "Commencé",
+};
+
+export const libelleStatut = (statut) => {
+    if (!statut) return '—';
+    const cle = String(statut).toUpperCase();
+    return LIBELLES_STATUT[cle] || String(statut).replace(/_/g, ' ');
+};
+
+export function ago(date) {
+    if (!date) return "";
+    const diff = Math.max(0, Date.now() - new Date(date).getTime());
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return "à l'instant";
+    if (min < 60) return `il y a ${min} min`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return `il y a ${h} h`;
+    return `il y a ${Math.floor(h / 24)} j`;
+}
+
+export function chipType(type) {
+    const raw = String(type || "").replace("ALERTE_", "");
+    return { label: raw || "ALERTE", warm: /TEMP/i.test(raw) };
+}
+
+export function StatutBadge({ statut }) {
+    return (
+        <span className={`sy-badge sy-badge--${tonStatut(statut)}`}>
+            <span className="sy-badge-dot" aria-hidden="true" />
+            {libelleStatut(statut)}
+        </span>
+    );
+}
+
+export function formatDuree(valeur) {
+    if (valeur === null || valeur === undefined || valeur === '') return '—';
+    const n = Number(valeur);
+    if (!Number.isFinite(n)) return '—';
+    if (n < 90) return `${Math.round(n)}s`;
+    const minutes = Math.floor(n / 60);
+    const secondes = Math.round(n % 60);
+    return `${minutes}m ${String(secondes).padStart(2, '0')}s`;
+}
+
+/** Le journal peut arriver en objet JSON (jsonb) ou, selon le driver, en chaîne JSON. */
+export function normaliserJournal(journal) {
+    if (!journal) return {};
+    if (typeof journal === 'string') {
+        try {
+            return JSON.parse(journal);
+        } catch {
+            return {};
+        }
+    }
+    return journal;
+}
+
+/** Récupère les étapes depuis journal.etapes_s et les lignes de log « [étape] 12.3s ». */
+export function extraireEtapes(journalBrut) {
+    const journal = normaliserJournal(journalBrut);
+    const etapes = {};
+
+    (journal.logs || []).forEach((log) => {
+        const match = /^\[([^\]]+)\]\s*([\d.,]+)\s*s$/.exec(String(log?.message || '').trim());
+        if (!match) return;
+        const valeur = Number(match[2].replace(',', '.'));
+        if (Number.isFinite(valeur)) etapes[match[1]] = valeur;
+    });
+
+    Object.entries(journal.etapes_s || {}).forEach(([cle, valeur]) => {
+        const n = Number(valeur);
+        if (Number.isFinite(n)) etapes[cle] = n;
+    });
+
+    return etapes;
+}
+
+export const humaniserEtape = (cle) => String(cle)
+    .replace(/_/g, ' ')
+    .replace(/^\w/, (c) => c.toUpperCase());
+
 // export const formatBytes = (bytes) => {
 //     if (!bytes && bytes !== 0) return 'N/A';
 //     const num = typeof bytes === 'string' ? parseInt(bytes) : bytes;
@@ -50,10 +203,10 @@ export const cleanLabel = (label) => {
 };
 
 export const getTempStyle = (temp) => {
-    if (temp < 40) return { text: 'text-emerald-400', bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', bar: 'bg-emerald-500' };
-    if (temp < 55) return { text: 'text-cyan-400', bg: 'bg-cyan-500/15', border: 'border-cyan-500/30', bar: 'bg-cyan-500' };
-    if (temp < 70) return { text: 'text-amber-400', bg: 'bg-amber-500/15', border: 'border-amber-500/30', bar: 'bg-amber-500' };
-    return { text: 'text-red-400', bg: 'bg-red-500/15', border: 'border-red-500/30', bar: 'bg-red-500' };
+    if (temp < 40) return { text: 'text-[var(--sfi-success-ink)]', bg: 'bg-[var(--sfi-success-bg)]', border: 'border-[var(--sfi-success)]', bar: 'bg-[var(--sfi-success)]' };
+    if (temp < 55) return { text: 'text-[var(--sfi-info-ink)]', bg: 'bg-[var(--sfi-info-bg)]', border: 'border-[var(--sfi-teal-500)]', bar: 'bg-[var(--sfi-teal-500)]' };
+    if (temp < 70) return { text: 'text-[var(--sfi-warning-ink)]', bg: 'bg-[var(--sfi-warning-bg)]', border: 'border-[var(--sfi-warning)]', bar: 'bg-[var(--sfi-warning)]' };
+    return { text: 'text-[var(--sfi-critical-ink)]', bg: 'bg-[var(--sfi-critical-bg)]', border: 'border-[var(--sfi-critical)]', bar: 'bg-[var(--sfi-critical)]' };
 };
 
 export const formatDate = (dateStr) => {
@@ -107,34 +260,35 @@ export const formatMinutes = (minutes) => {
 };
 
 export const getUtilColor = (pct) => {
-    if (pct < 30) return 'text-emerald-400';
-    if (pct < 60) return 'text-cyan-400';
-    if (pct < 85) return 'text-amber-400';
-    return 'text-red-400';
+    if (pct < 30) return 'text-[var(--sfi-success-ink)]';
+    if (pct < 60) return 'text-[var(--sfi-info-ink)]';
+    if (pct < 85) return 'text-[var(--sfi-warning-ink)]';
+    return 'text-[var(--sfi-critical-ink)]';
 };
 
 export const getUtilBarColor = (pct) => {
-    if (pct < 30) return 'bg-emerald-500';
-    if (pct < 60) return 'bg-cyan-500';
-    if (pct < 85) return 'bg-amber-500';
-    return 'bg-red-500';
+    if (pct < 30) return 'bg-[var(--sfi-success)]';
+    if (pct < 60) return 'bg-[var(--sfi-teal-500)]';
+    if (pct < 85) return 'bg-[var(--sfi-warning)]';
+    return 'bg-[var(--sfi-critical)]';
 };
 
 const showExportSuccess = (message, fileType) => {
     const toast = document.createElement('div');
     toast.style.position = 'fixed';
-    toast.style.right = '20px';
-    toast.style.bottom = '20px';
+    toast.style.right = '24px';
+    toast.style.top = '82px';
     toast.style.zIndex = '99999';
-    toast.style.background = 'rgba(17, 24, 39, 0.95)';
-    toast.style.color = '#fff';
+    toast.style.background = 'var(--sfi-success, #74D6B7)';
+    toast.style.color = '#09405A';
     toast.style.borderRadius = '12px';
     toast.style.padding = '14px 18px';
-    toast.style.boxShadow = '0 12px 30px rgba(0,0,0,0.22)';
+    toast.style.boxShadow = '0 12px 30px rgba(9, 64, 90, 0.28)';
     toast.style.fontSize = '14px';
+    toast.style.fontFamily = 'var(--sfi-font)';
     toast.style.fontWeight = '600';
-    toast.style.maxWidth = '320px';
-    toast.style.border = '1px solid rgba(255,255,255,0.08)';
+    toast.style.maxWidth = '340px';
+    toast.style.border = '1px solid rgba(9, 64, 90, 0.18)';
     toast.textContent = message;
 
     if (fileType) {
@@ -144,8 +298,8 @@ const showExportSuccess = (message, fileType) => {
         badge.style.marginLeft = '8px';
         badge.style.padding = '4px 8px';
         badge.style.borderRadius = '999px';
-        badge.style.background = fileType === 'PDF' ? '#ef4444' : '#22c55e'; // Red for PDF, Green for Excel
-        badge.style.color = '#fff';
+        badge.style.background = fileType === 'PDF' ? '#D64545' : '#74D6B7';
+        badge.style.color = fileType === 'PDF' ? '#E4F4F7' : '#09405A';
         badge.style.fontSize = '11px';
         badge.style.fontWeight = '700';
         toast.appendChild(badge);
@@ -229,20 +383,20 @@ export const formatFreq = (khz) => {
 export const Badge = ({ gagnant, labels }) => {
     if (gagnant === "indetermine") {
         return (
-            <span className="text-[11px] px-2 py-0.5 rounded-lg bg-zinc-500/10 text-zinc-400 border border-white/10">
+            <span className="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--sfi-surface-2)] text-[var(--sfi-slate)] border border-[var(--sfi-line)]">
                 Indéterminé
             </span>
         );
     }
     if (gagnant === "egal") {
         return (
-            <span className="text-[11px] px-2 py-0.5 rounded-lg bg-zinc-500/10 text-zinc-300 border border-white/10">
+            <span className="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--sfi-surface-2)] text-[var(--sfi-slate)] border border-[var(--sfi-line)]">
                 Égalité
             </span>
         );
     }
     return (
-        <span className="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+        <span className="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--sfi-success-bg)] text-[var(--sfi-success-ink)] border border-[var(--sfi-success)]">
             {gagnant === "a" ? labels.a : labels.b} en tête
         </span>
     );
@@ -250,43 +404,43 @@ export const Badge = ({ gagnant, labels }) => {
 
 export const Bloc = ({ titre, gagnant, labels, ligneA, ligneB, ecart }) => {
     return (
-        <div className="rounded-xl border border-white/10 p-4 bg-zinc-900/40 space-y-3">
+        <div className="rounded-xl border border-[var(--sfi-line)] p-4 bg-[var(--sfi-surface-2)] space-y-3">
             <div className="flex items-center justify-between gap-2">
-                <span className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">{titre}</span>
+                <span className="text-xs uppercase tracking-wider text-[var(--sfi-slate)] font-semibold">{titre}</span>
                 <Badge gagnant={gagnant} labels={labels} />
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-0.5 min-w-0">
-                    <div className="text-[11px] text-zinc-500 truncate">{labels.a}</div>
+                    <div className="text-[11px] text-[var(--sfi-placeholder)] truncate">{labels.a}</div>
                     {ligneA.map((l, i) => (
-                        <div key={i} className="text-sm text-zinc-200 break-words">{l}</div>
+                        <div key={i} className="text-sm text-[var(--sfi-navy)] break-words">{l}</div>
                     ))}
                 </div>
                 <div className="space-y-0.5 min-w-0">
-                    <div className="text-[11px] text-zinc-500 truncate">{labels.b}</div>
+                    <div className="text-[11px] text-[var(--sfi-placeholder)] truncate">{labels.b}</div>
                     {ligneB.map((l, i) => (
-                        <div key={i} className="text-sm text-zinc-200 break-words">{l}</div>
+                        <div key={i} className="text-sm text-[var(--sfi-navy)] break-words">{l}</div>
                     ))}
                 </div>
             </div>
-            {ecart != null && <div className="text-[11px] text-zinc-500">Écart : {ecart}</div>}
+            {ecart != null && <div className="text-[11px] text-[var(--sfi-placeholder)]">Écart : {ecart}</div>}
         </div>
     );
 }
 
 export const colorMap = {
-    cyan: { icon: 'bg-cyan-500/10 text-cyan-400', border: 'hover:border-cyan-500/30', val: 'text-cyan-400' },
-    purple: { icon: 'bg-purple-500/10 text-purple-400', border: 'hover:border-purple-500/30', val: 'text-purple-400' },
-    amber: { icon: 'bg-amber-500/10 text-amber-400', border: 'hover:border-amber-500/30', val: 'text-amber-400' },
-    emerald: { icon: 'bg-emerald-500/10 text-emerald-400', border: 'hover:border-emerald-500/30', val: 'text-emerald-400' },
-    blue: { icon: 'bg-blue-500/10 text-blue-400', border: 'hover:border-blue-500/30', val: 'text-blue-400' },
-    pink: { icon: 'bg-pink-500/10 text-pink-400', border: 'hover:border-pink-500/30', val: 'text-pink-400' },
+    cyan: { icon: 'bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]', border: 'hover:border-[var(--sfi-teal-500)]', val: 'text-[var(--sfi-teal-700)]' },
+    purple: { icon: 'bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]', border: 'hover:border-[var(--sfi-teal-500)]', val: 'text-[var(--sfi-teal-700)]' },
+    amber: { icon: 'bg-[var(--sfi-warning-bg)] text-[var(--sfi-warning-ink)]', border: 'hover:border-[var(--sfi-warning)]', val: 'text-[var(--sfi-warning-ink)]' },
+    emerald: { icon: 'bg-[var(--sfi-success-bg)] text-[var(--sfi-success-ink)]', border: 'hover:border-[var(--sfi-success)]', val: 'text-[var(--sfi-success-ink)]' },
+    blue: { icon: 'bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]', border: 'hover:border-[var(--sfi-teal-500)]', val: 'text-[var(--sfi-teal-700)]' },
+    pink: { icon: 'bg-[var(--sfi-critical-bg)] text-[var(--sfi-critical-ink)]', border: 'hover:border-[var(--sfi-critical)]', val: 'text-[var(--sfi-critical-ink)]' },
 };
 
 export const CarteRessource = ({ titre, children }) => {
     return (
         <div className="glass-panel rounded-2xl p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-zinc-200">{titre}</h3>
+            <h3 className="text-sm font-semibold text-[var(--sfi-navy)]">{titre}</h3>
             {children}
         </div>
     );

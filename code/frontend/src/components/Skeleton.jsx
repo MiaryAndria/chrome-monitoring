@@ -3,7 +3,7 @@ function Skeleton({ className = "", style }) {
         <div
             aria-hidden="true"
             style={style}
-            className={`animate-pulse rounded-xl bg-white/5 ${className}`}
+            className={`animate-pulse rounded-xl bg-[var(--sfi-surface-2)] ${className}`}
         />
     );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import Skeleton from '../../components/Skeleton';
 import { getDureeVieEvenement } from '../../fonction/eventFonction';
 import { formatDateTime, formatDuration } from '../../fonction/utils/util';
 
@@ -23,6 +22,7 @@ function EvenementDureeVie({ eventId }) {
         if (!eventId) return;
         let annule = false;
         const estAnnule = () => annule;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         charger(estAnnule);
 
         return () => {
@@ -32,11 +32,15 @@ function EvenementDureeVie({ eventId }) {
     }, [eventId]);
 
     if (loading) {
-        return <Skeleton className="h-20 w-full" />;
+        return (
+            <div className="dg-duree">
+                <div className="dg-duree-card dg-duree-card--loading">Chargement de la durée de vie…</div>
+            </div>
+        );
     }
 
     if (!data) {
-        return <p className="text-[11px] text-zinc-500 italic">Durée de vie indisponible.</p>;
+        return <p className="dg-duree-hint">Durée de vie indisponible.</p>;
     }
 
     const batterie = data.details?.batterie;
@@ -51,22 +55,20 @@ function EvenementDureeVie({ eventId }) {
         : batterie?.etat === 'Discharging' ? 'Sur batterie' : 'Inconnu';
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
-            <div className="bg-zinc-900/60 rounded-lg p-3 border border-white/5">
-                <p className="text-[10px] uppercase text-zinc-500 mb-1">Autonomie estimée</p>
-                <p className="font-semibold text-emerald-300">{autonomie}</p>
+        <div className="dg-duree">
+            <div className="dg-duree-card">
+                <span className="dg-duree-label">Autonomie estimée</span>
+                <strong className="dg-duree-value">{autonomie}</strong>
                 {batterie && (
-                    <p className="text-zinc-400 mt-1">
+                    <p className="dg-duree-sub">
                         {etat} · {batterie.charge_rate ?? '—'} % · {batterie.cycle_count ?? '—'} cycle(s)
                     </p>
                 )}
             </div>
-            <div className="bg-zinc-900/60 rounded-lg p-3 border border-white/5">
-                <p className="text-[10px] uppercase text-zinc-500 mb-1">Dernier événement</p>
-                <p className="font-semibold text-cyan-300">
-                    {formatDuration(data.details?.secondes_depuis_dernier_evenement)}
-                </p>
-                <p className="text-zinc-400 mt-1">
+            <div className="dg-duree-card">
+                <span className="dg-duree-label">Dernier événement</span>
+                <strong className="dg-duree-value">{formatDuration(data.details?.secondes_depuis_dernier_evenement)}</strong>
+                <p className="dg-duree-sub dg-duree-date">
                     {formatDateTime(data.details?.dernier_evenement)}
                 </p>
             </div>

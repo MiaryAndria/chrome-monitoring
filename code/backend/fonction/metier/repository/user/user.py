@@ -257,3 +257,24 @@ def get_liste_utilisateur_recent(cur):
         """
     )
     return cur.fetchall()
+
+def delete_user(cur,id):
+    cur.execute(
+    """
+    DELETE FROM t_user where id =%s
+    """,(id,)
+    )
+    
+def delete_user_role(cur,id):
+    cur.execute(
+    """
+    DELETE FROM t_user_role where id_user =%s
+    """,(id,)
+    )
+    
+def delete_user_statut(cur,id):
+    cur.execute(
+    """
+    DELETE FROM t_user_statut where id_user =%s
+    """,(id,)
+    )

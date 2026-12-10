@@ -1,0 +1,383 @@
+/* ==========================================================================
+   Utilisateurs récents — réutilise la coquille de la liste des événements
+   (bande centrée, rail de filtres, grille de cartes, pied de pagination)
+   ========================================================================== */
+
+.ur {
+  color-scheme: light;
+  min-height: 100%;
+}
+
+/* la bande accueille une phrase longue : elle doit pouvoir passer à la ligne */
+.ur-band-cell .ev-band-label {
+  max-width: 760px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.5;
+}
+
+/* rail un peu plus large : le placeholder de recherche est une phrase */
+.ur .ev-rail {
+  width: 340px;
+}
+
+.ur .ev-rail.is-collapsed {
+  width: 56px;
+}
+
+/* le bouton flottant de l'assistant IA occupe le coin bas-droit */
+.ur .ev-foot {
+  padding-right: 64px;
+}
+
+/* petit intertitre « Filtre » dans le rail, comme sur la maquette */
+.ur-filter-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--sfi-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.ur-filter-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--sfi-line);
+}
+
+/* le placeholder est long : sans min-width:0, l'input flex déborde du rail */
+.ur .ev-input {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- grille */
+
+.ur-grid {
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ur-card {
+  min-height: 156px;
+  justify-content: space-between;
+}
+
+.ur-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ur-card-email {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sfi-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ur-card-filiale {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--sfi-slate);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ur-card-count {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--sfi-muted);
+}
+
+.ur-card-count strong {
+  font-family: var(--sfi-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--sfi-slate);
+}
+
+.ur-card-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ur-card-action {
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--sfi-bg);
+  color: var(--sfi-teal-700);
+  font-size: 10.5px;
+}
+
+.ur-card-action:hover {
+  background: var(--sfi-teal-500);
+  color: var(--sfi-surface);
+}
+
+/* la vue tableau doit défiler dans la surface, sans pousser le pied */
+.ur-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* le conteneur du tableau ne doit pas créer un second contexte de scroll */
+.ur-table-wrap .glass-panel {
+  overflow: visible !important;
+}
+
+.ur-table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* spécificité > .ev table thead th (qui force un fond transparent) */
+.ev .ur-table-wrap table thead th {
+  background: var(--sfi-surface-2) !important;
+}
+
+/* ---------------------------------------------------------------- états */
+
+.ur-skeleton-card {
+  pointer-events: none;
+}
+
+/* classe globale : le squelette du modal est rendu dans un portail hors .ur */
+.ur-skeleton {
+  background: var(--sfi-bg) !important;
+}
+
+/* état vide : styles communs dans events.css (section « État vide partagé ») */
+
+/* ---------------------------------------------------------------- modal devices */
+
+.ur-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--sfi-navy) 45%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: urFadeIn 180ms ease-out;
+}
+
+.ur-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  max-height: min(78vh, 640px);
+  overflow: hidden;
+  border: 1px solid var(--sfi-border);
+  border-radius: 16px;
+  background: var(--sfi-surface);
+  box-shadow: var(--sfi-shadow-lg);
+  animation: urModalIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ur-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 18px 14px 20px;
+  border-bottom: 1px solid var(--sfi-line);
+}
+
+.ur-modal-head-text {
+  min-width: 0;
+}
+
+.ur-modal-title {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--sfi-navy);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.ur-modal-email {
+  margin: 5px 0 0;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ur-modal-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sfi-muted);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.ur-modal-close:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+}
+
+.ur-modal-close:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.ur-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+}
+
+.ur-device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sfi-surface-2);
+  text-align: left;
+  font-family: var(--sfi-font);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.ur-device:hover {
+  background: var(--sfi-bg);
+}
+
+.ur-device:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.ur-device-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ur-device-model {
+  color: var(--sfi-navy);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ur-device-serial {
+  color: var(--sfi-slate);
+  font-family: var(--sfi-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ur-device-arrow {
+  flex: none;
+  color: var(--sfi-muted);
+}
+
+.ur-device:hover .ur-device-arrow {
+  color: var(--sfi-teal-700);
+}
+
+.ur-device--skeleton {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  cursor: default;
+}
+
+.ur-device--skeleton:hover {
+  background: var(--sfi-surface-2);
+}
+
+.ur-modal-empty {
+  margin: 0;
+  padding: 26px 10px;
+  color: var(--sfi-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@keyframes urFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes urModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 1280px) {
+  .ur-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .ur-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ur .ev-rail,
+  .ur .ev-rail.is-collapsed {
+    width: 100%;
+  }
+
+  .ur .ev-foot {
+    padding-right: 64px;
+  }
+
+  .ur-modal {
+    max-height: 82vh;
+  }}
+
+@media (prefers-reduced-motion: reduce) {
+  .ur-modal-overlay,
+  .ur-modal {
+    animation: none;
+  }
+}

@@ -1,0 +1,565 @@
+/* ==========================================================================
+   Liste des appareils — modificateurs de la coquille .ev-*
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- bande */
+
+.dv-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px 12px 46px;
+  border-bottom: 1px solid rgba(228, 244, 247, 0.08);
+}
+
+.dv-crumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sfi-on-dark-2);
+  font-family: var(--sfi-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.dv-crumb-back:hover {
+  color: var(--sfi-on-dark);
+}
+
+.dv-crumb-back:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(116, 214, 183, 0.4);
+}
+
+.dv-crumb-sep {
+  color: var(--sfi-on-dark-2);
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+.dv-crumb-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--sfi-on-dark);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.dv-crumb-current svg {
+  flex: none;
+  color: var(--sfi-on-dark-2);
+}
+
+.dv-crumb-current span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* les libellés de bande gagnent en lisibilité sur le navy */
+.dv-filiale .dv-band-cell .ev-band-label {
+  color: var(--sfi-on-dark-2);
+}
+
+.dv-band-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dv-band-cell {
+  cursor: default;
+}
+
+.dv-band-cell:hover {
+  background: transparent;
+}
+
+.dv-band-cell:focus-visible {
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------- grille */
+
+.dv-grid {
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dv-card {
+  min-height: 236px;
+  gap: 12px;
+}
+
+.dv-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dv-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dv-card-title {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-serial {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sfi-slate);
+  font-family: var(--sfi-mono);
+  font-size: 10.5px;
+}
+
+.dv-serial-value {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-copy-btn,
+.dv-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sfi-muted);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.dv-copy-btn:hover,
+.dv-icon-btn:hover {
+  background: var(--sfi-surface);
+  color: var(--sfi-teal-700);
+}
+
+.dv-copy-btn:focus-visible,
+.dv-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+/* statut sémantique : fill doux + texte foncé, jamais une pastille seule */
+.dv-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dv-status.is-active {
+  background: var(--sfi-success-bg);
+  color: var(--sfi-success-ink);
+}
+
+.dv-status.is-warning {
+  background: var(--sfi-warning-bg);
+  color: var(--sfi-warning-ink);
+}
+
+.dv-status.is-critical {
+  background: var(--sfi-critical-bg);
+  color: var(--sfi-critical-ink);
+}
+
+.dv-status.is-neutral {
+  background: var(--sfi-neutral);
+  color: var(--sfi-neutral-ink);
+}
+
+.dv-meta {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  row-gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+}
+
+.dv-meta dt {
+  color: var(--sfi-muted);
+}
+
+.dv-meta dd {
+  margin: 0;
+  color: var(--sfi-slate);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-meta-user {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dv-meta-user > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-action {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* l'icône IA flottante occupe le coin bas-droit : décaler "Suivant" */
+.dv .ev-foot {
+  padding-right: 64px;
+}
+
+/* ---------------------------------------------------------------- états */
+
+.dv-skeleton {
+  background: var(--sfi-bg) !important;
+}
+
+.dv-card--skeleton {
+  pointer-events: none;
+}
+
+.dv-skeleton-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* état vide : styles communs dans events.css (section « État vide partagé ») */
+
+/* la règle .ev table colorise tous les spans : restaurer les statuts */
+.ev table tbody td .dv-status.is-active {
+  color: var(--sfi-success-ink) !important;
+}
+
+.ev table tbody td .dv-status.is-warning {
+  color: var(--sfi-warning-ink) !important;
+}
+
+.ev table tbody td .dv-status.is-critical {
+  color: var(--sfi-critical-ink) !important;
+}
+
+.ev table tbody td .dv-status.is-neutral {
+  color: var(--sfi-neutral-ink) !important;
+}
+
+/* la colonne d'action reste à gauche du bouton IA flottant */
+.dv-table-action {
+  padding-right: 72px !important;
+}
+
+/* ---------------------------------------------------------------- modal */
+
+.dv-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--sfi-navy) 45%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: dvFadeIn 180ms ease-out;
+}
+
+.dv-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  max-height: min(78vh, 640px);
+  overflow: hidden;
+  border: 1px solid var(--sfi-border);
+  border-radius: 16px;
+  background: var(--sfi-surface);
+  box-shadow: var(--sfi-shadow-lg);
+  animation: dvModalIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dv-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 18px 14px 20px;
+  border-bottom: 1px solid var(--sfi-line);
+}
+
+.dv-modal-head-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dv-modal-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-teal-700);
+}
+
+.dv-modal-title {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.dv-modal-subtitle {
+  margin: 3px 0 0;
+  color: var(--sfi-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-modal-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sfi-muted);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.dv-modal-close:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+}
+
+.dv-modal-close:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+.dv-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+}
+
+.dv-recent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--sfi-surface-2);
+}
+
+.dv-recent.is-latest {
+  background: rgba(39, 137, 160, 0.12);
+}
+
+.dv-recent-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dv-recent-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--sfi-surface);
+  color: var(--sfi-slate);
+}
+
+.dv-recent.is-latest .dv-recent-icon {
+  color: var(--sfi-teal-700);
+}
+
+.dv-recent-email {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dv-recent-badge {
+  display: inline-block;
+  margin-top: 3px;
+  color: var(--sfi-teal-700);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dv-recent-index {
+  flex: none;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-mono);
+  font-size: 10px;
+}
+
+.dv-modal-empty {
+  padding: 24px 12px;
+  border: 1px dashed var(--sfi-border);
+  border-radius: 9px;
+  background: var(--sfi-surface);
+  color: var(--sfi-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.dv-modal-empty svg {
+  margin: 0 auto 8px;
+  color: var(--sfi-border-strong);
+}
+
+.dv-modal-empty p {
+  margin: 0;
+}
+
+.dv-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  border-top: 1px solid var(--sfi-line);
+}
+
+.dv-modal-close-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-slate);
+  font-family: var(--sfi-font);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.dv-modal-close-btn:hover {
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+}
+
+.dv-modal-close-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--sfi-focus);
+}
+
+@keyframes dvFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dvModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 1280px) {
+  .dv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .dv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dv-crumb {
+    padding: 12px 20px 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .dv-crumb {
+    padding: 10px 16px;
+  }
+
+  .dv-band-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dv-band-cell {
+    padding: 16px 20px;
+    border-left: 0;
+    border-top: 1px solid rgba(228, 244, 247, 0.1);
+  }
+
+  .dv-band-cell:first-child {
+    border-top: 0;
+  }
+
+  .dv-modal {
+    max-height: 82vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-modal-overlay,
+  .dv-modal {
+    animation: none;
+  }
+}

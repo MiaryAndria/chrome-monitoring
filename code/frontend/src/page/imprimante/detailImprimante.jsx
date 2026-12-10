@@ -1,15 +1,28 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { Printer, Monitor, Users, ArrowLeft, Download } from "lucide-react";
-import PageLayout from "../../components/PageLayout";
-import GenericTable from "../../components/GenericTable";
-import EmptyState from "../../components/EmptyState";
-import Skeleton from "../../components/Skeleton";
-import TableSkeleton from "../../components/skeletons/TableSkeleton";
+import { useNavigate, useParams } from "react-router-dom";
+import {ArrowLeft,ChevronRight,Download,Monitor,Printer,Users,} from "lucide-react";
 import { getImprimanteDetail } from "../../fonction/imprimanteFonction";
-import { formatDate, exportPdf, exportExcel } from "../../fonction/utils/util";
-import '../../css/liste.css';
-import ExportModal from '../../components/ExportModal';
+import { getListeDevice } from "../../fonction/deviceFonction";
+import { exportExcel, exportPdf, formatDate } from "../../fonction/utils/util";
+import "../../css/device.css";
+import "../../css/imprimante.css";
+
+const get_cle_appareil = (device) => device?.device_id || device?.serial_number || "";
+
+const appareil_correspond = (item, device) => Boolean(
+    (device?.serial_number && item.serial_number === device.serial_number)
+    || (device?.device_id && item.id_device === device.device_id)
+);
+
+const get_appareil_imprimante = async (device) => {
+    const result = await getListeDevice({
+        recherche: device?.serial_number || device?.device_id,
+        page: 1,
+        page_size: 5,
+    });
+    const appareils = result?.items || [];
+    return appareils.find((item) => appareil_correspond(item, device)) || null;
+};
 
 function DetailImprimante() {
     const { id } = useParams();
@@ -17,147 +30,325 @@ function DetailImprimante() {
 
     const [imprimante, setImprimante] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [modal, setModal] = useState(false);
-    const [error, setError] = useState(null);
-    const handleExport = async (format) => {
+    const [error, setError] = useState("");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [openingDevice, setOpeningDevice] = useState("");
+    const [deviceError, setDeviceError] = useState("");
+
+    const get_detail_imprimante = async () => {
+        setLoading(true);
+        setError("");
         try {
-            const exportFn = format === 'pdf' ? exportPdf : exportExcel;
-            await exportFn({ onglet: 'imprimante', id: id });
+            const result = await getImprimanteDetail(id);
+            setImprimante(result);
         } catch (e) {
             console.error(e);
+            setError(e?.response?.data?.error);
+        } finally {
+            setLoading(false);
         }
     };
+
     useEffect(() => {
-        const charger = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-                const result = await getImprimanteDetail(id);
-                setImprimante(result);
-            } catch (e) {
-                console.error(e);
-                setError(e.response?.data?.error || "Impossible de charger le détail de l'imprimante.");
-            } finally {
-                setLoading(false);
-            }
-        };
-        charger();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        get_detail_imprimante();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id]);
 
-    const deviceColumns = [
-        { header: "Modèle", render: (d) => <span className="font-bold text-zinc-100">{d.modele || "-"}</span> },
-        { header: "N° de série", render: (d) => <span className="font-mono text-zinc-400">{d.serial_number || "-"}</span> },
-        { header: "IP", render: (d) => <span className="font-mono text-zinc-400">{d.ip_adress || "-"}</span> },
-        { header: "MAC", render: (d) => <span className="font-mono text-zinc-400">{d.mac_adress || "-"}</span> },
-        { header: "ChromeOS", render: (d) => d.chromeos_version || "-" },
-        { header: "Dernière détection", render: (d) => formatDate(d.derniere_detection) },
-    ];
+    const handleExport = async (format) => {
+        try {
+            setExporting(true);
+            const exportFn = format === "pdf" ? exportPdf : exportExcel;
+            await exportFn({ onglet: "imprimante", id });
+            setExportOpen(false);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setExporting(false);
+        }
+    };
 
-    const userColumns = [
-        { header: "Email", render: (u) => <span className="font-bold text-zinc-100">{u.email}</span> },
-        { header: "Dernière utilisation", render: (u) => formatDate(u.derniere_utilisation) },
-    ];
+    const scrollTo = (elementId) => {
+        document.getElementById(elementId)?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
+    };
+
+    const ouvrir_appareil = async (device) => {
+        if (openingDevice) return;
+        setOpeningDevice(get_cle_appareil(device));
+        setDeviceError("");
+        try {
+            const appareil = await get_appareil_imprimante(device);
+            if (!appareil?.id) {
+                setDeviceError("Appareil introuvable dans la liste des appareils.");
+                return;
+            }
+            navigate(`/device/${appareil.id}`);
+        } catch (e) {
+            console.error(e);
+            setDeviceError("Impossible d’ouvrir cet appareil.");
+        } finally {
+            setOpeningDevice("");
+        }
+    };
 
     if (loading) {
         return (
-            <PageLayout title="Détail imprimante" titleIcon={Printer}>
-                <div className="space-y-6">
-                    <Skeleton className="h-24 w-full" />
-                    <TableSkeleton rows={4} />
-                    <TableSkeleton rows={3} />
-                </div>
-            </PageLayout>
+            <div className="device-detail dv-printer-page">
+                <div className="dv-section-loading">Chargement de l’imprimante…</div>
+            </div>
         );
     }
 
     if (error || !imprimante) {
         return (
-            <PageLayout title="Détail imprimante" titleIcon={Printer}>
-                <EmptyState icon={Printer} title={error || "Imprimante introuvable"} />
-            </PageLayout>
+            <div className="device-detail dv-printer-page">
+                <div className="dv-printer-error">
+                    <Printer size={28} />
+                    <p>{error || "Imprimante introuvable."}</p>
+                    <button
+                        type="button"
+                        className="dv-placeholder-btn"
+                        onClick={() => navigate("/imprimantes")}
+                    >
+                        Retour à la liste
+                    </button>
+                </div>
+            </div>
         );
     }
 
     const devices = imprimante.device || [];
     const users = imprimante.user || [];
+    const lastDetection = devices
+        .map((device) => device.derniere_detection)
+        .filter(Boolean)
+        .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] || null;
 
     return (
-        <PageLayout
-            title={imprimante.nom || "Imprimante"}
-            subtitle={imprimante.vendor || "Fabricant inconnu"}
-            titleIcon={Printer}
-            contentClassName="space-y-8"
-        >
+        <div className="device-detail dv-printer-page">
+            <div className="dv-bento">
+                <div className="dv-bento-head">
+                    <button
+                        type="button"
+                        className="dv-back"
+                        onClick={() => navigate("/imprimantes")}
+                        aria-label="Retour à la liste des imprimantes"
+                    >
+                        <ArrowLeft size={16} />
+                    </button>
+                    <div className="dv-bento-head-text">
+                        <h1 className="dv-bento-title">{imprimante.nom || "Imprimante"}</h1>
+                        <p className="dv-bento-sub">
+                            {imprimante.vendor || "Fabricant inconnu"} · VID{" "}
+                            <span className="dv-mono">{imprimante.vid ?? "—"}</span> · PID{" "}
+                            <span className="dv-mono">{imprimante.pid ?? "—"}</span>
+                        </p>
+                    </div>
+                    <span className="dv-hub-status is-neutral">Imprimante</span>
+                </div>
 
-            {/* Infos générales */}
-            <div className="glass-panel rounded-2xl p-6 grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div>
-                    <p className="text-xs text-zinc-500 mb-1">Fabricant</p>
-                    <p className="font-bold text-zinc-100">{imprimante.vendor || "-"}</p>
+                <div className="dv-bento-body">
+                    <aside className="dv-bento-left">
+                        <section className="dv-block">
+                            <h2 className="dv-block-title">Imprimante</h2>
+                            <dl className="dv-rows">
+                                <div className="dv-row">
+                                    <dt>Fabricant</dt>
+                                    <dd>{imprimante.vendor || "—"}</dd>
+                                </div>
+                                <div className="dv-row">
+                                    <dt>Modèle / Nom</dt>
+                                    <dd title={imprimante.nom || "—"}>{imprimante.nom || "—"}</dd>
+                                </div>
+                                <div className="dv-row">
+                                    <dt>VID</dt>
+                                    <dd className="dv-mono">{imprimante.vid ?? "—"}</dd>
+                                </div>
+                                <div className="dv-row">
+                                    <dt>PID</dt>
+                                    <dd className="dv-mono">{imprimante.pid ?? "—"}</dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <section className="dv-block">
+                            <h2 className="dv-block-title">Associations</h2>
+                            <dl className="dv-rows">
+                                <div className="dv-row">
+                                    <dt>Appareils</dt>
+                                    <dd className="dv-mono">{devices.length}</dd>
+                                </div>
+                                <div className="dv-row">
+                                    <dt>Utilisateurs</dt>
+                                    <dd className="dv-mono">{users.length}</dd>
+                                </div>
+                                <div className="dv-row">
+                                    <dt>Dernière détection</dt>
+                                    <dd className="dv-mono">{formatDate(lastDetection) || "—"}</dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <div className="dv-export">
+                            <button
+                                type="button"
+                                className="dv-export-btn"
+                                onClick={() => setExportOpen((ouvert) => !ouvert)}
+                                disabled={exporting}
+                            >
+                                <Download size={14} />
+                                {exporting ? "Export en cours…" : "Exporter données"}
+                            </button>
+                            {exportOpen ? (
+                                <div className="dv-export-panel">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleExport("pdf")}
+                                        disabled={exporting}
+                                    >
+                                        PDF
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleExport("excel")}
+                                        disabled={exporting}
+                                    >
+                                        Excel
+                                    </button>
+                                </div>
+                            ) : null}
+                        </div>
+                    </aside>
+
+                    <div className="dv-printer-cards">
+                        <button
+                            type="button"
+                            className="dv-cell"
+                            onClick={() => scrollTo("pr-devices")}
+                        >
+                            <span className="dv-cell-label">Appareils</span>
+                            <span className="dv-cell-main">
+                                <span className="dv-cell-value">{devices.length}</span>
+                                <span className="dv-cell-unit">associé(s)</span>
+                            </span>
+                            <span className="dv-cell-sub">Voir la liste des appareils</span>
+                            <ChevronRight size={14} className="dv-cell-chevron" />
+                        </button>
+
+                        <button
+                            type="button"
+                            className="dv-cell"
+                            onClick={() => scrollTo("pr-users")}
+                        >
+                            <span className="dv-cell-label">Utilisateurs</span>
+                            <span className="dv-cell-main">
+                                <span className="dv-cell-value">{users.length}</span>
+                                <span className="dv-cell-unit">associé(s)</span>
+                            </span>
+                            <span className="dv-cell-sub">Voir la liste des utilisateurs</span>
+                            <ChevronRight size={14} className="dv-cell-chevron" />
+                        </button>
+
+                        <div className="dv-cell is-static">
+                            <span className="dv-cell-label">VID</span>
+                            <span className="dv-cell-main">
+                                <span className="dv-cell-value">{imprimante.vid ?? "—"}</span>
+                            </span>
+                            <span className="dv-cell-sub">Identifiant fournisseur</span>
+                        </div>
+
+                        <div className="dv-cell is-static">
+                            <span className="dv-cell-label">PID</span>
+                            <span className="dv-cell-main">
+                                <span className="dv-cell-value">{imprimante.pid ?? "—"}</span>
+                            </span>
+                            <span className="dv-cell-sub">Identifiant produit</span>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <p className="text-xs text-zinc-500 mb-1">Modèle / Nom</p>
-                    <p className="font-bold text-zinc-100">{imprimante.nom || "-"}</p>
-                </div>
-                <div>
-                    <p className="text-xs text-zinc-500 mb-1">VID</p>
-                    <p className="font-mono text-zinc-300">{imprimante.vid ?? "-"}</p>
-                </div>
-                <div>
-                    <p className="text-xs text-zinc-500 mb-1">PID</p>
-                    <p className="font-mono text-zinc-300">{imprimante.pid ?? "-"}</p>
+
+                <div className="dv-printer-related">
+                    <section className="dv-panel" id="pr-devices">
+                        <div className="dv-panel-head">
+                            <span className="dv-panel-title">
+                                <Monitor size={12} /> Appareils associés
+                            </span>
+                            <span className="dv-panel-meta">{devices.length}</span>
+                        </div>
+                        {devices.length ? (
+                            <div className="pr-table-wrap">
+                                <table className="pr-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Modèle</th>
+                                            <th>N° série</th>
+                                            <th>IP</th>
+                                            <th>Dernière détection</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {devices.map((device) => (
+                                            <tr
+                                                key={device.device_id || device.serial_number}
+                                                className={
+                                                    openingDevice === get_cle_appareil(device)
+                                                        ? "is-opening"
+                                                        : ""
+                                                }
+                                                onClick={() => ouvrir_appareil(device)}
+                                            >
+                                                <td>{device.modele || "—"}</td>
+                                                <td className="pr-mono">{device.serial_number || "—"}</td>
+                                                <td className="pr-mono">{device.ip_adress || "—"}</td>
+                                                <td>{formatDate(device.derniere_detection) || "—"}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="pr-empty">Aucun appareil associé.</p>
+                        )}
+                        {deviceError ? <p className="pr-link-error">{deviceError}</p> : null}
+                    </section>
+
+                    <section className="dv-panel" id="pr-users">
+                        <div className="dv-panel-head">
+                            <span className="dv-panel-title">
+                                <Users size={12} /> Utilisateurs associés
+                            </span>
+                            <span className="dv-panel-meta">{users.length}</span>
+                        </div>
+                        {users.length ? (
+                            <div className="pr-table-wrap">
+                                <table className="pr-table is-static">
+                                    <thead>
+                                        <tr>
+                                            <th>Email</th>
+                                            <th>Dernière utilisation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {users.map((user, index) => (
+                                            <tr key={user.id || user.email || index}>
+                                                <td>{user.email || "—"}</td>
+                                                <td>{formatDate(user.derniere_utilisation) || "—"}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="pr-empty">Aucun utilisateur associé.</p>
+                        )}
+                    </section>
                 </div>
             </div>
-
-            {/* Devices */}
-            <section className="space-y-4">
-                <div className="section-header">
-                    <h2 className="section-title flex items-center gap-2">
-                        <Monitor className="w-5 h-5" /> Devices
-                    </h2>
-                    <span className="section-count">
-                        {devices.length} device{devices.length > 1 ? "s" : ""}
-                    </span>
-                </div>
-                {devices.length === 0 ? (
-                    <EmptyState icon={Monitor} title="Aucun device associé" />
-                ) : (
-                    <GenericTable columns={deviceColumns} data={devices} />
-                )}
-            </section>
-
-            {/* Utilisateurs */}
-            <section className="space-y-4">
-                <div className="section-header">
-                    <h2 className="section-title flex items-center gap-2">
-                        <Users className="w-5 h-5" /> Utilisateurs
-                    </h2>
-                    <span className="section-count">
-                        {users.length} utilisateur{users.length > 1 ? "s" : ""}
-                    </span>
-                </div>
-                {users.length === 0 ? (
-                    <EmptyState icon={Users} title="Aucun utilisateur associé" />
-                ) : (
-                    <GenericTable columns={userColumns} data={users} />
-                )}
-
-                <button
-                    onClick={() => setModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-200 text-sm font-semibold hover:bg-cyan-500/20 transition-colors"
-                >
-                    <Download className="w-4 h-4" /> Exporter
-                </button>
-                
-            </section>
-            <ExportModal
-                open={modal}
-                onClose={() => setModal(false)}
-                onExportPdf={() => handleExport('pdf')}
-                onExportExcel={() => handleExport('excel')}
-            />
-        </PageLayout>
-
+        </div>
     );
 }
 

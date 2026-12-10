@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send, Loader2, Sparkles, Paperclip, X } from "lucide-react";
+import { Bot, Loader2, Paperclip, Send, Sparkles, X } from "lucide-react";
 import { IAChatStreamEvenement } from "../../fonction/iaEvenementFonction";
 import { IAChatGlobalStream } from "../../fonction/iaGlobalFonction";
 import MarkdownLite from "./MarkdownLite";
@@ -40,25 +40,36 @@ const MIME_PAR_EXTENSION = {
     avi: "video/avi",
 };
 
+const SUGGESTION_TYPES_CRASH = {
+    label: "Types de crash ChromeOS",
+    description: "Causes et explications",
+    prompt: "Quels sont les types de crash ChromeOS et leurs causes ?",
+};
+
+const SUGGESTION_PREVENTION = {
+    label: "Prévenir les pannes",
+    description: "Bonnes pratiques",
+    prompt: "Quelles bonnes pratiques pour prévenir les pannes ?",
+};
+
 const SUGGESTIONS = [
     {
         label: "Diagnostic complet de l'événement",
         description: "Cause probable · Prévention · Conséquences",
         prompt: "Analyse cet événement et réponds aux trois points suivants : Quelle est la cause probable ? Comment éviter que cela se reproduise ? Quelles seraient les conséquences si le problème n’était pas traité ?",
     },
+    SUGGESTION_TYPES_CRASH,
+    SUGGESTION_PREVENTION,
 ];
 
 const GENERAL_SUGGESTIONS = [
     {
-        label: "Types de crash ChromeOS",
-        description: "Causes et explications",
-        prompt: "Quels sont les types de crash ChromeOS et leurs causes ?",
+        label: "Diagnostic complet du parc",
+        description: "Points de vigilance · Prévention",
+        prompt: "Dresse un diagnostic complet du parc : identifie les points de vigilance, les causes récurrentes de panne et les actions de prévention prioritaires.",
     },
-    {
-        label: "Prévenir les pannes",
-        description: "Bonnes pratiques",
-        prompt: "Quelles bonnes pratiques pour prévenir les pannes ?",
-    },
+    SUGGESTION_TYPES_CRASH,
+    SUGGESTION_PREVENTION,
 ];
 
 function formaterTaille(octets) {
@@ -113,7 +124,7 @@ function AssistantMessage({ content, streaming }) {
                     {expanded && <MarkdownLite text={suite} />}
                     <button
                         onClick={() => setExpanded((v) => !v)}
-                        className="text-xs font-semibold text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-lg px-3 py-1.5 transition-colors cursor-pointer"
+                        className="cursor-pointer rounded-full border border-[var(--sfi-border)] bg-[var(--sfi-surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--sfi-teal-700)] transition-colors hover:bg-[var(--sfi-info-bg)] focus-visible:shadow-[var(--sfi-focus)] focus-visible:outline-none"
                     >
                         {expanded ? "Réduire l'analyse" : "Afficher l'analyse détaillée"}
                     </button>
@@ -147,6 +158,7 @@ function IAChatPanel({ ev = null, onClose }) {
 
     useEffect(() => {
         inputRef.current?.focus();
+        if (!onClose) return;
         const onKey = (e) => {
             if (e.key === "Escape") onClose();
         };
@@ -262,43 +274,47 @@ function IAChatPanel({ ev = null, onClose }) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-zinc-900/95 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="p-4 border-b border-white/5 bg-white/5 flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-                        <MessageCircle className="w-4 h-4 text-cyan-400" />
-                        {general ? "Messagerie" : "Messagerie — Diagnostic"}
-                    </h3>
-                    <p className="text-[11px] text-zinc-500 mt-1 truncate">
-                        {general
-                            ? "ChromeOS · parc d'appareils"
-                            : `${ev.type_evenement} · ${ev.serial_number || ev.modele || ev.device_id}`}
-                    </p>
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[16px] bg-[var(--sfi-surface)] text-[var(--sfi-slate)]">
+            <header className="shrink-0 border-b border-[var(--sfi-line)] px-5 pb-4 pt-5">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <h3 className="max-w-[34ch] text-[15px] font-semibold uppercase leading-[1.35] tracking-[0.055em] text-[var(--sfi-navy)] sm:text-[16px]">
+                            {general
+                                ? "L’agent IA qui vous accompagne dans votre parcours dans notre parc"
+                                : "L’agent IA qui vous accompagne dans votre diagnostic"}
+                        </h3>
+                        <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--sfi-slate)]">
+                            Analysez les causes et les conséquences en un clic.
+                        </p>
+                    </div>
+                    {onClose && (
+                        <button
+                            onClick={onClose}
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--sfi-muted)] transition-colors hover:bg-[var(--sfi-surface-2)] hover:text-[var(--sfi-navy)] focus-visible:shadow-[var(--sfi-focus)] focus-visible:outline-none"
+                            aria-label="Fermer"
+                            title="Fermer"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    )}
                 </div>
-                <button
-                    onClick={onClose}
-                    className="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
-                    aria-label="Fermer"
-                >
-                    <X className="w-5 h-5" />
-                </button>
-            </div>
+            </header>
 
-            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
                 {messages.length === 0 && (
-                    <div className="h-full flex flex-col items-center justify-center gap-3 text-center">
-                        <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
-                            <Sparkles className="w-6 h-6 text-cyan-400" />
+                    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--sfi-surface-2)] text-[var(--sfi-teal-700)]">
+                            <Bot className="h-5 w-5" strokeWidth={1.7} />
                         </div>
-                        <p className="text-sm font-medium text-zinc-200">
+                        <p className="text-[13px] font-medium text-[var(--sfi-navy)]">
                             {general
                                 ? "Posez votre question sur ChromeOS ou le parc."
                                 : "Posez une question sur cet événement."}
                         </p>
-                        <p className="text-xs text-zinc-500">
+                        <p className="max-w-[36ch] text-[11.5px] leading-relaxed text-[var(--sfi-slate)]">
                             {general
                                 ? "Expliquez un crash, comparez des appareils ou demandez conseil."
-                                : "Analysez les causes et les conséquences en un clic."}
+                                : "L’agent vous guide : cause probable, prévention, conséquences."}
                         </p>
                     </div>
                 )}
@@ -311,9 +327,9 @@ function IAChatPanel({ ev = null, onClose }) {
                             className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
                         >
                             <div
-                                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user"
-                                        ? "bg-cyan-500/15 text-cyan-100 border border-cyan-500/25 whitespace-pre-wrap"
-                                        : "bg-zinc-800/80 text-zinc-200 border border-white/5"
+                                className={`max-w-[88%] rounded-2xl px-3.5 text-[13px] leading-relaxed ${m.role === "user"
+                                        ? "rounded-tr-md border border-[var(--sfi-border)] bg-[var(--sfi-bg)] py-2.5 text-[var(--sfi-navy)] whitespace-pre-wrap"
+                                        : "rounded-tl-md border border-[var(--sfi-line)] bg-[var(--sfi-surface-2)] py-3 text-[var(--sfi-slate)]"
                                     }`}
                             >
                                 {m.role === "assistant" ? (
@@ -328,10 +344,10 @@ function IAChatPanel({ ev = null, onClose }) {
                                                 {m.attachments.map((piece, j) => (
                                                     <span
                                                         key={j}
-                                                        className="flex items-center gap-1 text-[11px] text-cyan-200/90 bg-cyan-500/10 border border-cyan-500/20 rounded-md px-1.5 py-0.5"
+                                                        className="flex items-center gap-1 rounded-md border border-[var(--sfi-border)] bg-[var(--sfi-surface)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--sfi-teal-700)]"
                                                     >
-                                                        <Paperclip className="w-3 h-3 shrink-0" />
-                                                        <span className="truncate max-w-[160px]">{piece.name}</span>
+                                                        <Paperclip className="h-3 w-3 shrink-0" />
+                                                        <span className="max-w-[160px] truncate">{piece.name}</span>
                                                     </span>
                                                 ))}
                                             </div>
@@ -346,20 +362,22 @@ function IAChatPanel({ ev = null, onClose }) {
 
                 {loading && messages[messages.length - 1]?.content?.trim() === "" && (
                     <div className="flex justify-start">
-                        <div className="bg-zinc-800/80 border border-white/5 rounded-2xl px-4 py-2.5 flex items-center gap-2 text-zinc-400 text-sm">
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                        <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-[var(--sfi-line)] bg-[var(--sfi-surface-2)] px-3.5 py-3 text-[12.5px] text-[var(--sfi-slate)]">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--sfi-teal-500)]" />
                             Analyse en cours…
                         </div>
                     </div>
                 )}
 
                 {erreur && (
-                    <p className="text-xs text-red-400 text-center">{erreur}</p>
+                    <p className="mx-auto max-w-[90%] rounded-lg bg-[var(--sfi-critical-bg)] px-3 py-2 text-center text-[11.5px] text-[var(--sfi-critical-ink)]">
+                        {erreur}
+                    </p>
                 )}
             </div>
 
             <div
-                className={`p-3 border-t border-white/5 space-y-2 transition-colors ${survol ? "bg-cyan-500/10" : "bg-black/20"}`}
+                className={`shrink-0 space-y-2.5 border-t border-[var(--sfi-line)] px-4 py-3.5 transition-colors ${survol ? "bg-[var(--sfi-info-bg)]" : "bg-[var(--sfi-surface)]"}`}
                 onDragOver={(e) => {
                     e.preventDefault();
                     setSurvol(true);
@@ -371,16 +389,16 @@ function IAChatPanel({ ev = null, onClose }) {
                     ajouterFichiers(e.dataTransfer.files);
                 }}
             >
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                     {suggestions.map((s) => (
                         <button
                             key={s.label}
                             onClick={() => envoyer(s.prompt)}
                             disabled={loading}
                             title={s.description}
-                            className="flex items-center gap-1.5 text-[11px] text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 rounded-xl px-2.5 py-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--sfi-line)] bg-[var(--sfi-surface-2)] px-3 py-1.5 text-[11px] font-medium text-[var(--sfi-teal-700)] transition-colors hover:border-[var(--sfi-border)] hover:bg-[var(--sfi-info-bg)] focus-visible:shadow-[var(--sfi-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
                         >
-                            <Sparkles className="w-3 h-3 shrink-0" />
+                            <Sparkles className="h-3 w-3 shrink-0 text-[var(--sfi-teal-500)]" />
                             {s.label}
                         </button>
                     ))}
@@ -390,23 +408,25 @@ function IAChatPanel({ ev = null, onClose }) {
                         {pieces.map((piece) => (
                             <span
                                 key={piece.id}
-                                className="flex items-center gap-1.5 max-w-full text-[11px] text-zinc-300 bg-white/5 border border-white/10 rounded-lg px-2 py-1"
+                                className="flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--sfi-border)] bg-[var(--sfi-surface)] px-2 py-1 text-[11px] text-[var(--sfi-slate)]"
                             >
-                                <Paperclip className="w-3 h-3 text-cyan-400 shrink-0" />
-                                <span className="truncate max-w-[170px]">{piece.name}</span>
-                                <span className="text-zinc-500 shrink-0">{formaterTaille(piece.size)}</span>
+                                <Paperclip className="h-3 w-3 shrink-0 text-[var(--sfi-teal-500)]" />
+                                <span className="max-w-[170px] truncate">{piece.name}</span>
+                                <span className="sfi-mono shrink-0 text-[10px] text-[var(--sfi-muted)]">{formaterTaille(piece.size)}</span>
                                 <button
                                     onClick={() => retirerPiece(piece.id)}
-                                    className="text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer"
+                                    className="cursor-pointer text-[var(--sfi-muted)] transition-colors hover:text-[var(--sfi-critical-ink)]"
                                     aria-label={`Retirer ${piece.name}`}
                                 >
-                                    <X className="w-3 h-3" />
+                                    <X className="h-3 w-3" />
                                 </button>
                             </span>
                         ))}
                     </div>
                 )}
-                {erreurPiece && <p className="text-[11px] text-red-400">{erreurPiece}</p>}
+                {erreurPiece && (
+                    <p className="text-[11px] text-[var(--sfi-critical-ink)]">{erreurPiece}</p>
+                )}
                 <div className="flex items-end gap-2">
                     <input
                         ref={fichierRef}
@@ -418,11 +438,11 @@ function IAChatPanel({ ev = null, onClose }) {
                     <button
                         onClick={() => fichierRef.current?.click()}
                         disabled={loading}
-                        className="px-3 py-2.5 rounded-xl bg-white/5 text-zinc-400 border border-white/10 hover:bg-white/10 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--sfi-border)] bg-[var(--sfi-surface)] text-[var(--sfi-slate)] transition-colors hover:border-[var(--sfi-teal-500)] hover:text-[var(--sfi-teal-700)] focus-visible:shadow-[var(--sfi-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Joindre des fichiers"
                         title="Joindre des fichiers (PDF, images, documents…)"
                     >
-                        <Paperclip className="w-4 h-4" />
+                        <Paperclip className="h-4 w-4" />
                     </button>
                     <textarea
                         ref={inputRef}
@@ -431,15 +451,15 @@ function IAChatPanel({ ev = null, onClose }) {
                         onKeyDown={onKeyDown}
                         rows={1}
                         placeholder={survol ? "Déposez vos fichiers ici…" : "Posez votre question…"}
-                        className="flex-1 resize-none px-3 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/20"
+                        className="min-h-10 flex-1 resize-none rounded-[10px] border border-[var(--sfi-border)] bg-[var(--sfi-surface)] px-3 py-2.5 text-[13px] text-[var(--sfi-navy)] transition-shadow placeholder:text-[var(--sfi-placeholder)] focus:border-[var(--sfi-teal-500)] focus:shadow-[var(--sfi-focus)] focus:outline-none"
                     />
                     <button
                         onClick={() => envoyer()}
                         disabled={loading || (!input.trim() && pieces.length === 0)}
-                        className="px-3 py-2.5 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-[var(--sfi-navy)] text-[var(--sfi-on-dark)] transition-colors hover:bg-[var(--sfi-navy-hover)] focus-visible:shadow-[var(--sfi-focus)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Envoyer"
                     >
-                        <Send className="w-4 h-4" />
+                        <Send className="h-4 w-4" />
                     </button>
                 </div>
             </div>

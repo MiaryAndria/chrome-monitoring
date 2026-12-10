@@ -1,13 +1,13 @@
 from typing import List
 
 from fastapi import APIRouter, HTTPException, Response, Depends, Query
-from backend.exceptions import ForbiddenError
+from backend.exceptions import ForbiddenError,NotFoundError
 from backend.fonction.metier.models.user import (
     UserLogin, UserPasswordUpdate, UserRecentResponse, UserSignin, UserRoleUpdate, UserResponse, UserPageResponse, MeResponse,
 )
 from backend.fonction.metier.service.user_service import (
     get_utilisateur_recent, login_user, signin_user, get_users, get_role, update_role,
-    getUsersPage, getUsersArchivePage, archiver_user, restaurer_user, update_user_data,
+    getUsersPage, getUsersArchivePage, archiver_user, restaurer_user, update_user_data,hard_delete_user_service
 )
 from backend.core.security import (
     create_access_token, get_current_user, require_admin, set_auth_cookie, COOKIE_NAME,
@@ -88,6 +88,12 @@ def restaurer(id: int, current_user: dict = Depends(require_admin)):
     restaurer_user(id)
     return {"message": "Utilisateur restauré"}
 
+@router.post("/{id}/hard_delete")
+def hard_delete_utilisateur(id:int):
+    supprimer = hard_delete_user_service(id)
+    if not supprimer :
+        raise NotFoundError("Utilisateur introuvable")
+    return {"message : Utilisateur supprimé définitivement"}
 
 @router.get("/me", response_model=MeResponse)
 def me(current_user: dict = Depends(get_current_user)):

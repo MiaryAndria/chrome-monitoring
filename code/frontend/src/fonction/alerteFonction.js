@@ -60,7 +60,17 @@ export const getNombreAlerteNouvelle = async () => {
         return response.data;
     } catch (e) {
         console.log(e);
-        return { nombre: 0 };
+        return null;
+    }
+};
+
+export const get5AlertesRecents = async()=>{
+    try {
+        const response = await api_service.get('/alerte/five');
+        return response.data;
+    } catch (e) {
+        console.log(e);
+        return [];
     }
 };
 

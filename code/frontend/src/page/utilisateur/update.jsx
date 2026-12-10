@@ -1,181 +1,119 @@
-import { useEffect, useState } from 'react';
-import { KeyRound, Eye, EyeOff, Save, X } from 'lucide-react';
-import PageLayout from '../../components/PageLayout';
-import { GetMe, updateUser } from '../../fonction/userFonction';
-import '../../css/liste.css';
-import '../../css/configuration.css';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+import AdminForm, { AdminField } from "../component/AdminForm";
+import { GetMe, updateUser } from "../../fonction/userFonction";
+import "../../css/admin.css";
 
 function UpdateCompte() {
+    const navigate = useNavigate();
     const [me, setMe] = useState(null);
-    const [nom, setNom] = useState('');
-    const [email, setEmail] = useState('');
-    const [nouveau, setNouveau] = useState('');
-    const [confirmation, setConfirmation] = useState('');
-    const [showNouveau, setShowNouveau] = useState(false);
-    const [confirmationModif, setConfirmationModif] = useState(false);
-    const [pwdConfirmationUpdate, setpwdConfirmationUpdate] = useState('');
+    const [nom, setNom] = useState("");
+    const [email, setEmail] = useState("");
+    const [nouveau, setNouveau] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordNouveau, setShowPasswordNouveau] = useState(false);
+    const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
+    const [confirmation, setConfirmation] = useState("");
+    const [pwdConfirmationUpdate, setpwdConfirmationUpdate] = useState("");
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
+    const [error, setError] = useState("");
+
+    const get_mon_compte = async () => {
+        try {
+            const data = await GetMe();
+            setMe(data);
+        } catch (e) {
+            console.error(e);
+            setError("Impossible de récupérer les informations du compte.");
+        }
+    };
 
     useEffect(() => {
-        const charger = async () => {
-            try {
-                const data = await GetMe();
-                setMe(data);
-            } catch (e) {
-                setError("Impossible de récupérer les informations de l'utilisateur.");
-            }
-        };
-        charger();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        get_mon_compte();
     }, []);
 
-    const UpdateUtilisateur = async () => {
-        setError('');
-        setSuccess('');
+    const enregistrer = async (e) => {
+        e?.preventDefault?.();
+        setError("");
         try {
             setLoading(true);
             await updateUser(me?.id, nom, email, nouveau, confirmation, pwdConfirmationUpdate);
-            setSuccess('Compte mis à jour avec succès.');
-            setNom('');
-            setEmail('');
-            setNouveau('');
-            setConfirmation('');
-            setpwdConfirmationUpdate('');
-        } catch (e) {
-            setError(e.response?.data?.error || e.response?.data?.detail || 'Erreur lors de la mise à jour du compte.');
+            navigate("/dashboard");
+        } catch (err) {
+            setError(err.response?.data?.error || err.response?.data?.detail || "Erreur lors de la mise à jour du compte.");
         } finally {
             setLoading(false);
-            setConfirmationModif(false);
         }
-    }
-
-    const modifier = () => {
-        setError('');
-        setSuccess('');
-        setConfirmationModif(true);
-    }
-
-    const annuler = () => {
-        setConfirmationModif(false);
-        setpwdConfirmationUpdate('');
-    }
+    };
 
     return (
-        <PageLayout
+        <AdminForm
             title="Mon compte"
-            subtitle="Mettre à jour vos informations et votre mot de passe"
-            titleIcon={KeyRound}
+            error={error}
+            onCancel={() => navigate("/dashboard")}
+            onSubmit={enregistrer}
+            submitLabel="Enregistrer"
+            submitting={loading}
         >
-            <div className="config-form-container">
-                <div className="config-form">
-                    <div className="config-form-title">
-                        <div className="config-form-title-icon">
-                            <KeyRound className="w-5 h-5" />
-                        </div>
-                        Informations du compte
-                    </div>
+            <AdminField label="Nom utilisateur">
+                <input className="ad-form-input" value={nom} onChange={(e) => setNom(e.target.value)} placeholder={me?.nom || "Nouveau nom"} />
+            </AdminField>
 
-                    <div className="config-form-group">
-                        <label className="config-form-label">Nom utilisateur</label>
-                        <input
-                            type="text"
-                            className="config-form-input"
-                            value={nom}
-                            onChange={(e) => setNom(e.target.value)}
-                            placeholder={me?.nom || 'Entrer un nouveau nom utilisateur'}
-                        />
-                    </div>
+            <AdminField label="Adresse email">
+                <input className="ad-form-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={me?.email || "Nouvelle adresse"} />
+            </AdminField>
 
-                    <div className="config-form-group">
-                        <label className="config-form-label">Adresse email</label>
-                        <input
-                            type="text"
-                            className="config-form-input"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder={me?.email || 'Entrer une nouvelle adresse email'}
-                        />
-                    </div>
-
-                    <div className="config-form-group">
-                        <label className="config-form-label">Nouveau mot de passe</label>
-                        <div className="relative">
-                            <input
-                                type={showNouveau ? 'text' : 'password'}
-                                className="config-form-input w-full pr-10"
-                                value={nouveau}
-                                onChange={(e) => setNouveau(e.target.value)}
-                                placeholder="Saisissez un nouveau mot de passe (6 caractères min.)"
-                                autoComplete="new-password"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowNouveau((v) => !v)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-cyan-400 cursor-pointer"
-                                aria-label={showNouveau ? 'Masquer' : 'Afficher'}
-                            >
-                                {showNouveau ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="config-form-group">
-                        <label className="config-form-label">Confirmer le nouveau mot de passe</label>
-                        <input
-                            type="password"
-                            className="config-form-input"
-                            value={confirmation}
-                            onChange={(e) => setConfirmation(e.target.value)}
-                            placeholder="Confirmer votre nouveau mot de passe"
-                            autoComplete="new-password"
-                        />
-                    </div>
-
-                    {error && (
-                        <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg">
-                            {error}
-                        </div>
-                    )}
-                    {success && (
-                        <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 p-2.5 rounded-lg">
-                            {success}
-                        </div>
-                    )}
-
-                    {confirmationModif ? (
-                        <>
-                            <div className="config-form-group">
-                                <label className="config-form-label">Mot de passe actuel (confirmation)</label>
-                                <input
-                                    type="password"
-                                    className="config-form-input"
-                                    value={pwdConfirmationUpdate}
-                                    onChange={(e) => setpwdConfirmationUpdate(e.target.value)}
-                                    placeholder="Inscrivez votre mot de passe actuel pour confirmer"
-                                    autoComplete="current-password"
-                                />
-                            </div>
-
-                            <div className="config-form-actions">
-                                <button onClick={UpdateUtilisateur} className="config-btn config-btn-primary" disabled={loading}>
-                                    <Save className="w-4 h-4" /> {loading ? 'Enregistrement…' : 'Confirmer modification'}
-                                </button>
-                                <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
-                                    <X className="w-4 h-4" /> Annuler
-                                </button>
-                            </div>
-                        </>
-                    ) : (
-                        <div className="config-form-actions">
-                            <button onClick={modifier} className="config-btn config-btn-primary">
-                                <Save className="w-4 h-4" /> Modifier
-                            </button>
-                        </div>
-                    )}
+            <AdminField label="Nouveau mot de passe" hint="6 caractères minimum">
+                <div className="ad-pwd-wrap">
+                    <input className="ad-form-input" type={showPassword ? "text" : "password"} value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="Laisser vide pour conserver" autoComplete="new-password" />
+                    <button
+                        type="button"
+                        className="login-eye"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        aria-pressed={showPassword}
+                        title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                 </div>
-            </div>
-        </PageLayout>
+            </AdminField>
+
+            <AdminField label="Confirmer le nouveau mot de passe">
+                <div className="ad-pwd-wrap">
+                    <input className="ad-form-input" type={showPasswordNouveau ? "text" : "password"} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder="Répéter le nouveau mot de passe" autoComplete="new-password" />
+                    <button
+                        type="button"
+                        className="login-eye"
+                        onClick={() => setShowPasswordNouveau((prev) => !prev)}
+                        aria-label={showPasswordNouveau ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        aria-pressed={showPasswordNouveau}
+                        title={showPasswordNouveau ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    >
+                        {showPasswordNouveau ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                </div>
+            </AdminField>
+
+            <AdminField label="Mot de passe actuel" hint="Requis pour confirmer la modification">
+                <div className="ad-pwd-wrap">
+                    <input className="ad-form-input" type={showPasswordConfirmation ? "text" : "password"} value={pwdConfirmationUpdate} onChange={(e) => setpwdConfirmationUpdate(e.target.value)} placeholder="Mot de passe actuel" autoComplete="current-password" />
+                    <button
+                        type="button"
+                        className="login-eye"
+                        onClick={() => setShowPasswordConfirmation((prev) => !prev)}
+                        aria-label={showPasswordConfirmation ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        aria-pressed={showPasswordConfirmation}
+                        title={showPasswordConfirmation ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    >
+                        {showPasswordConfirmation ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                </div>
+            </AdminField>
+
+        </AdminForm>
     );
 }
 

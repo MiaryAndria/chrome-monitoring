@@ -255,7 +255,7 @@ repartition_statuts AS (
     FROM (
         SELECT nom, COUNT(*) AS nb
         FROM derniers_statuts
-        WHERE nom IN ('ACTIVE', 'DELINQUENT', 'DISABLED', 'DEPROVISIONED')
+        WHERE id_statut IN (1, 2, 3, 4)
         GROUP BY nom
     ) t
 ),

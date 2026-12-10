@@ -10,6 +10,13 @@ import ListeDevice from './page/device/liste'
 import ListeFiliale from './page/filiale/liste'
 import ListeDeviceFiliale from './page/filiale/liste_device'
 import DetailDevice from './page/device/detail_device'
+import DeviceHub from './page/device/detail/hub'
+import CpuSection from './page/device/detail/sections/CpuSection'
+import RamSection from './page/device/detail/sections/RamSection'
+import StorageSection from './page/device/detail/sections/StorageSection'
+import NetworkSection from './page/device/detail/sections/NetworkSection'
+import PeripheralsSection from './page/device/detail/sections/PeripheralsSection'
+import BatterySection from './page/device/detail/sections/BatterySection'
 import ListeEvent from './page/event/liste'
 import ListeEventResolue from './page/event/resolue'
 import DetailEvenement from './page/event/detail_active'
@@ -57,7 +64,16 @@ function App() {
             <Route path="/filiale/:id_filiale/devices" element={<ListeDeviceFiliale />} />
             <Route path="/entreprise/utilisateurs" element={<ListeUtilisateursEntreprise />} />
             <Route path="/liste/device" element={<ListeDevice />} />
-            <Route path="/device/:id" element={<DetailDevice />} />
+            <Route path="/device/:id" element={<DetailDevice />}>
+              <Route index element={<DeviceHub />} />
+              <Route path="cpu" element={<CpuSection />} />
+              <Route path="ram" element={<RamSection />} />
+              <Route path="stockage" element={<StorageSection />} />
+              <Route path="reseau" element={<NetworkSection />} />
+              <Route path="peripheriques" element={<PeripheralsSection />} />
+              <Route path="batterie" element={<BatterySection />} />
+              <Route path="general" element={<DeviceHub />} />
+            </Route>
             <Route path="/liste/event" element={<ListeEvent />} />
             <Route path="/event/resolue/liste" element={<ListeEventResolue />} />
             <Route path="/event/resolue/:id" element={<DetailEvenementResolu />} />
@@ -71,11 +87,12 @@ function App() {
             <Route path="/alerte/device" element={<ListeDeviceAlerte />} />
             <Route path="/alerte/device/resolue" element={<ListeDeviceAlerteResolue />} />
             <Route path="/profil/update" element={<UpdateCompte />} />
-            <Route path="/liste/synchronisation" element={<SynchronisationListe />} />
-            <Route path="/liste/synchronisation/:id" element={<DetailSynchronisation />} />
 
             {/* Réservé aux administrateurs : configuration & seuil */}
             <Route element={<AdminRoute />}>
+              <Route path="/backoffice" element={<Navigate to="/liste/synchronisation" replace />} />
+              <Route path="/liste/synchronisation" element={<SynchronisationListe />} />
+              <Route path="/liste/synchronisation/:id" element={<DetailSynchronisation />} />
               <Route path="/creer/configuration" element={<ConfigurationCreate />} />
               <Route path="/liste/configuration" element={<ConfigurationListe />} />
               <Route path="/liste/configuration/archive" element={<ArchivedConfiguration />} />

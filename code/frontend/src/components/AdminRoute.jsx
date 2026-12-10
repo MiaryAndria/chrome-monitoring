@@ -31,7 +31,7 @@ export default function AdminRoute() {
 
     if (checking) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#050508] text-sm text-zinc-400">
+            <div className="flex min-h-screen items-center justify-center bg-[var(--sfi-bg)] text-sm text-[var(--sfi-slate)]">
                 Chargement…
             </div>
         );

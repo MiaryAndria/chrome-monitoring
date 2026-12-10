@@ -38,29 +38,29 @@ function ExportModal({
                     <button
                         type="button"
                         onClick={onExportPdf}
-                        className="w-full flex items-center justify-between gap-3 rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-cyan-500/12 via-cyan-500/6 to-transparent px-4 py-3.5 text-left text-sm font-semibold text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.08)] transition hover:border-cyan-400/60 hover:bg-cyan-500/15"
+                        className="w-full flex items-center justify-between gap-3 rounded-2xl border border-[var(--sfi-teal-500)] bg-gradient-to-r from-[var(--sfi-info-bg)] via-[var(--sfi-surface)] to-transparent px-4 py-3.5 text-left text-sm font-semibold text-[var(--sfi-teal-700)] shadow-[var(--sfi-shadow)] transition hover:border-[var(--sfi-teal-500)] hover:bg-[var(--sfi-info-bg)]"
                     >
                         <span className="flex items-center gap-3">
-                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--sfi-teal-500)] bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]">
                                 <FileText className="w-4 h-4" />
                             </span>
                             Exporter en PDF
                         </span>
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-cyan-100/80">PDF</span>
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--sfi-teal-700)]">PDF</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={onExportExcel}
-                        className="w-full flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-500/12 via-emerald-500/6 to-transparent px-4 py-3.5 text-left text-sm font-semibold text-emerald-200 shadow-[0_0_18px_rgba(16,185,129,0.08)] transition hover:border-emerald-400/60 hover:bg-emerald-500/15"
+                        className="w-full flex items-center justify-between gap-3 rounded-2xl border border-[var(--sfi-success)] bg-gradient-to-r from-[var(--sfi-success-bg)] via-[var(--sfi-surface)] to-transparent px-4 py-3.5 text-left text-sm font-semibold text-[var(--sfi-success-ink)] shadow-[0_0_18px_rgba(116,214,183,0.08)] transition hover:border-[var(--sfi-success)] hover:bg-[var(--sfi-success-bg)]"
                     >
                         <span className="flex items-center gap-3">
-                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+                            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--sfi-success)] bg-[var(--sfi-success-bg)] text-[var(--sfi-success-ink)]">
                                 <FileSpreadsheet className="w-4 h-4" />
                             </span>
                             Exporter en Excel
                         </span>
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-emerald-100/80">XLSX</span>
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--sfi-success-ink)]">XLSX</span>
                     </button>
                 </div>
 

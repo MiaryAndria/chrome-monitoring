@@ -1,0 +1,503 @@
+/* ==========================================================================
+   Administration — listes seuil / configuration / statut + formulaires
+   ========================================================================== */
+.ad-pwd-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.ad-pwd-wrap .ad-form-input {
+    width: 100%;
+    padding-right: 44px; /* place pour l'icône */
+    box-sizing: border-box;
+}
+
+.ad-pwd-wrap .login-eye {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    color: inherit;
+}
+
+.ad-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  order: 2;
+  margin-left: auto;
+}
+
+.ad-toolbar-actions .ev-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+.ad-toolbar-actions .ev-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ad-btn-danger {
+  background: var(--sfi-critical-bg);
+  color: var(--sfi-critical-ink);
+}
+
+.ad-btn-danger:hover {
+  background: var(--sfi-critical);
+  color: var(--sfi-surface);
+}
+
+.ad-btn-success {
+  background: var(--sfi-success-bg);
+  color: var(--sfi-success-ink);
+}
+
+.ad-btn-success:hover {
+  background: var(--sfi-success-ink);
+  color: var(--sfi-surface);
+}
+
+.ad-table-wrap {
+  overflow-x: auto;
+  padding-bottom: 14px;
+}
+
+.ad-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.ad-table thead th {
+  padding: 10px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ad-table thead th:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.ad-table thead th:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.ad-table tbody td {
+  padding: 11px 10px;
+  
+  color: var(--sfi-slate);
+  font-size: 11.5px;
+  vertical-align: middle;
+}
+
+.ad-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ad-table tbody tr:hover {
+  background: var(--sfi-surface-2);
+}
+
+.ad-table .ad-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ad-table .ev-action {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+
+.ad-check-cell {
+  width: 36px;
+  padding-left: 0 !important;
+}
+
+.ad-checkbox {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--sfi-teal-500);
+  cursor: pointer;
+}
+
+.ad-mono {
+  font-family: var(--sfi-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-date {
+  color: var(--sfi-slate);
+  font-family: var(--sfi-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.ad-loading {
+  padding: 34px 16px;
+  color: var(--sfi-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- formulaires */
+
+.ad-form-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 122px);
+  padding: 24px 0;
+}
+
+.ad-form-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(1100px, 100%);
+  min-height: 600px;
+  padding: 52px 64px;
+  border-radius: 32px;
+  background: var(--sfi-surface);
+}
+
+.ad-form-title {
+  margin: 0 0 32px;
+  color: var(--sfi-navy);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.ad-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+
+.ad-form-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.ad-form-label {
+  padding-top: 11px;
+  color: var(--sfi-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ad-form-control {
+  min-width: 0;
+}
+
+.ad-form-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-navy);
+  font-family: var(--sfi-font);
+  font-size: 12.5px;
+  outline: none;
+  transition: background 150ms ease, box-shadow 150ms ease;
+}
+
+.ad-form-input::placeholder {
+  color: var(--sfi-placeholder);
+}
+
+.ad-form-input:focus {
+  background: var(--sfi-bg);
+  box-shadow: inset 0 0 0 2px var(--sfi-teal-500);
+}
+
+.ad-form-input:disabled {
+  background: var(--sfi-bg);
+  color: var(--sfi-muted);
+  cursor: not-allowed;
+}
+
+.ad-form-control .ev-dd-trigger {
+  width: 100%;
+  height: 38px;
+  background: var(--sfi-surface-2);
+  border: 0;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.ad-form-hint {
+  margin: 6px 0 0;
+  color: var(--sfi-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.ad-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: min(760px, 100%);
+  margin: 32px auto 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ad-form-btn {
+  min-width: 150px;
+  height: 38px;
+}
+
+.ad-form-error,
+.ad-form-success {
+  width: min(760px, 100%);
+  margin: 14px auto 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+.ad-form-error {
+  background: var(--sfi-critical-bg);
+  color: var(--sfi-critical-ink);
+}
+
+.ad-form-success {
+  background: var(--sfi-success-bg);
+  color: var(--sfi-success-ink);
+}
+
+@media (max-width: 760px) {
+  .ad-form-card {
+    padding: 20px 16px;
+  }
+
+  .ad-form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .ad-form-label {
+    padding-top: 0;
+  }
+
+  .ad-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .ad-form-btn {
+    width: 100%;
+  }
+
+  .ad-toolbar-actions {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
+/* ---------------------------------------------------------------- zéro contour */
+
+.ad-list .ev-band-cell {
+  border-left: 0;
+}
+
+.ad-list .ev-rail {
+  border-right: 0;
+}
+
+.ad-list .ev-foot {
+  border-top: 0;
+}
+
+.ad-table thead th,
+.ad-table tbody td {
+  border: 0;
+}
+
+.ad-table thead th {
+  background: var(--sfi-surface-2);
+}
+
+.ad-table thead th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.ad-table thead th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.ad-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--sfi-bg);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.ad-checkbox:checked {
+  background: var(--sfi-teal-500);
+}
+
+.ad-checkbox:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--sfi-surface);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.ad-checkbox:focus-visible {
+  outline: 2px solid var(--sfi-teal-500);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .ad-form-card {
+    min-height: auto;
+    border-radius: 24px;
+  }
+
+  .ad-form-page {
+    min-height: calc(100vh - 90px);
+  }
+}
+
+
+/* les lignes du tableau non plus : tout est sans contour */
+.ad-list .ad-table thead th,
+.ad-list .ad-table tbody td {
+  border: 0 !important;
+}
+
+.ad-list .ad-table tbody tr {
+  background: transparent;
+}
+
+.ad-list .ad-table tbody tr:hover {
+  background: var(--sfi-surface);
+  border-radius: 8px;
+}
+
+
+.ad-list .ev-pagesize-dd {
+  width: 94px;
+}
+
+
+/* barre d'outils des listes admin : compteur et pagination à droite */
+.ad-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.ad-toolbar .ev-label { order: 1; }
+
+.ad-toolbar .ad-toolbar-actions { order: 2; }
+
+.ad-toolbar .ev-pagesize {
+  order: 3;
+  margin-left: auto !important;
+}
+
+/* actions à droite, juste avant le sélecteur de pages */
+.ad-list .ev-pagesize {
+  margin-left: 8px;
+}
+
+/* formulaires plein écran, sans carte ni bords */
+.ad-form-page {
+  min-height: calc(100vh - 58px);
+  padding: 32px;
+  background: var(--sfi-surface);
+}
+
+.ad-form-card {
+  width: 100%;
+  max-width: 900px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ad-form-title {
+  font-size: 30px;
+}
+
+@media (max-width: 760px) {
+  .ad-form-card {
+    border-radius: 0;
+  }
+
+  .ad-form-page {
+    min-height: calc(100vh - 58px);
+    padding: 24px 16px;
+  }
+}
+
+
+.ad-toolbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  order: 2;
+  margin-left: auto;
+}
+
+.ad-toolbar-right .ad-toolbar-actions {
+  order: 0;
+  margin-left: 0;
+}
+
+.ad-toolbar-right .ev-pagesize {
+  order: 0;
+  margin-left: 0;
+}
+

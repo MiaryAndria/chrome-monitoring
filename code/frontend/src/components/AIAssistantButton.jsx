@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { Bot } from "lucide-react";
 import IAChatModal from "../page/component/IAChatModal";
 
 export default function AIAssistantButton() {
@@ -10,10 +10,12 @@ export default function AIAssistantButton() {
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="fixed bottom-6 right-6 z-40 flex items-center justify-center rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-4 shadow-[0_0_25px_rgba(6,182,212,0.45)] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-                aria-label="Ouvrir la messagerie"
+                className="flex items-center justify-center w-14 h-14 rounded-full bg-[var(--sfi-surface)] text-[var(--sfi-navy)] border border-[var(--sfi-border)] shadow-[var(--sfi-shadow)] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                style={{ position: "fixed", right: 40, bottom: 32, zIndex: 9999 }}
+                aria-label="Ouvrir la messagerie IA"
+                title="Assistant IA"
             >
-                <MessageCircle className="w-6 h-6" />
+                <Bot className="w-6 h-6" strokeWidth={1.6} />
             </button>
 
             {open && <IAChatModal onClose={() => setOpen(false)} />}

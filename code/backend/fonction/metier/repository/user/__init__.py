@@ -14,5 +14,8 @@ from .user import (
     insert_user_statut,
     get_liste_utilisateur_recent,
     get_user_auth_by_id,
-    update_user
+    update_user,
+    delete_user,
+    delete_user_role,
+    delete_user_statut,
 )

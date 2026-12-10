@@ -35,17 +35,17 @@ function ScrollableChart({ children }) {
         <div className="relative">
             {/* Dégradés indiquant qu'il y a plus de contenu */}
             {canScrollLeft && (
-                <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-r from-zinc-900/80 to-transparent" />
+                <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-r from-[var(--sfi-bg)] to-transparent" />
             )}
             {canScrollRight && (
-                <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-l from-zinc-900/80 to-transparent" />
+                <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-l from-[var(--sfi-bg)] to-transparent" />
             )}
 
             {/* Flèches cliquables */}
             {canScrollLeft && (
                 <button
                     onClick={() => scrollBy(-1)}
-                    className="absolute left-1 top-1/2 -translate-y-1/2 z-20 p-1.5 rounded-full bg-zinc-800/90 border border-white/10 text-zinc-300 hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-lg"
+                    className="absolute left-1 top-1/2 -translate-y-1/2 z-20 p-1.5 rounded-full bg-[var(--sfi-surface)] border border-[var(--sfi-line)] text-[var(--sfi-slate)] hover:text-[var(--sfi-teal-700)] hover:border-[var(--sfi-teal-500)] transition-all shadow-lg"
                     aria-label="Défiler vers la gauche"
                 >
                     <ChevronLeft className="w-4 h-4" />
@@ -54,7 +54,7 @@ function ScrollableChart({ children }) {
             {canScrollRight && (
                 <button
                     onClick={() => scrollBy(1)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 z-20 p-1.5 rounded-full bg-zinc-800/90 border border-white/10 text-zinc-300 hover:text-cyan-400 hover:border-cyan-500/30 transition-all shadow-lg"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 z-20 p-1.5 rounded-full bg-[var(--sfi-surface)] border border-[var(--sfi-line)] text-[var(--sfi-slate)] hover:text-[var(--sfi-teal-700)] hover:border-[var(--sfi-teal-500)] transition-all shadow-lg"
                     aria-label="Défiler vers la droite"
                 >
                     <ChevronRight className="w-4 h-4" />
@@ -71,7 +71,7 @@ function ScrollableChart({ children }) {
 
             {/* Indice discret la première fois, seulement s'il y a du contenu caché */}
             {canScrollRight && showHint && (
-                <div className="flex items-center justify-center gap-1.5 mt-1.5 text-[10px] text-zinc-500 animate-pulse">
+                <div className="flex items-center justify-center gap-1.5 mt-1.5 text-[10px] text-[var(--sfi-placeholder)] animate-pulse">
                     <ChevronLeft className="w-3 h-3" />
                     Faites glisser pour voir plus
                     <ChevronRight className="w-3 h-3" />

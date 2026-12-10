@@ -9,13 +9,13 @@ import { LayoutGrid, List } from "lucide-react";
  */
 function ViewModeToggle({ viewMode, setViewMode }) {
     return (
-        <div className="flex bg-zinc-900 rounded-lg p-1 border border-white/10">
+        <div className="flex bg-[var(--sfi-surface-2)] rounded-lg p-1 border border-[var(--sfi-line)]">
             <button
                 onClick={() => setViewMode("grid")}
                 className={`p-1.5 rounded-md transition-colors ${
                     viewMode === "grid"
-                        ? "bg-cyan-500/20 text-cyan-400"
-                        : "text-zinc-500 hover:text-zinc-300"
+                        ? "bg-[var(--sfi-teal-700)] text-[var(--sfi-surface)]"
+                        : "text-[var(--sfi-placeholder)] hover:text-[var(--sfi-slate)]"
                 }`}
                 title="Vue en grille"
             >
@@ -25,8 +25,8 @@ function ViewModeToggle({ viewMode, setViewMode }) {
                 onClick={() => setViewMode("table")}
                 className={`p-1.5 rounded-md transition-colors ${
                     viewMode === "table"
-                        ? "bg-cyan-500/20 text-cyan-400"
-                        : "text-zinc-500 hover:text-zinc-300"
+                        ? "bg-[var(--sfi-teal-700)] text-[var(--sfi-surface)]"
+                        : "text-[var(--sfi-placeholder)] hover:text-[var(--sfi-slate)]"
                 }`}
                 title="Vue en tableau"
             >

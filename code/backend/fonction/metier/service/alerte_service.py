@@ -73,6 +73,7 @@ def getNombreAlerteResolue():
         if cur is None:
             return 0
         return get_nombre_alerte_resolue(cur)
+    
 
 def getTypeAlerte():
     with lecture() as cur:

@@ -21,6 +21,7 @@ def get_liste_device_alerte_by_date(cur, date_debut=None, date_fin=None):
     return cur.fetchall()
 
 
+
 def get_liste_device_alerte_by_date_resolue(cur, date_debut=None, date_fin=None):
     cur.execute(
         f"""
@@ -52,7 +53,6 @@ def get_nombre_alerte_resolue(cur):
     )
     row = cur.fetchone()
     return row[0] if row else 0
-
 
 def get_device_alerte_active_by_device_and_alerte(cur, id_device, id_alerte):
     cur.execute(

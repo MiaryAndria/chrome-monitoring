@@ -14,6 +14,9 @@ from backend.fonction.metier.repository.user import (
     get_liste_utilisateur_recent,
     get_user_auth_by_id,
     update_user,
+    delete_user,
+    delete_user_role,
+    delete_user_statut,
 )
 from backend.fonction.metier.repository.statut import (
     ID_STATUT_CREER,
@@ -23,7 +26,7 @@ from backend.fonction.metier.repository.statut import (
 )
 from backend.utils.password_hashage import verifier_password, hasher_password
 from backend.utils.pagination import build_page
-from backend.core.cache import cache_get, cache_set
+from backend.core.cache import cache_get, cache_set,cache_invalidate_prefix
 from backend.exceptions import ValidationError, NotFoundError, ConflictError, ForbiddenError, UnauthorizedError
 import re
 
@@ -231,6 +234,8 @@ def update_user_data(id_user, nom, email, new_pwd, confirm_mdp="", pwConfirmatio
             raise ValidationError("Le nouveau mot de passe doit contenir au moins 6 caractères.")
         if new_pwd != confirm_mdp:
             raise ValidationError("La confirmation du nouveau mot de passe ne correspond pas.")
+        if new_pwd == pwConfirmationUpdate :
+            raise ValidationError("C'est déja votre mot de passe actuel.")
 
     with transaction() as cur:
         if cur is None:
@@ -268,3 +273,14 @@ def restaurer_user(id_user):
 
         insert_user_statut(cur, id_user, ID_STATUT_RESTAURER)
         return True
+    
+def hard_delete_user_service(id):
+    with transaction() as cur:
+        if cur is None:
+            return False
+        delete_user_statut(cur,id)
+        delete_user_role(cur,id)
+        supprime = delete_user(cur, id)
+    cache_invalidate_prefix("user:")
+    return supprime
+

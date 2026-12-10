@@ -1,98 +1,188 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Laptop, Network, User, Users, X, Copy, Check, ChevronLeft, Building2, Server, Search } from 'lucide-react';
-import { useParams, useNavigate } from 'react-router-dom';
-import Pagination from "../../components/Pagination";
-import DeviceListSkeleton from "../../components/skeletons/DeviceListSkeleton";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { Activity, Building2, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Laptop, List, Search, User, Users, X } from "lucide-react";
+import AnimatedNumber from "../../components/AnimatedNumber";
+import EmptyState from "../../components/EmptyState";
+import GenericTable from "../../components/GenericTable";
+import Skeleton from "../../components/Skeleton";
+import SelectClair from "../component/SelectClair";
 import usePaginatedData from "../../hooks/usePaginatedData";
-import useDebounce from "../../hooks/useDebounce";
-import '../../css/liste.css';
-import StatutDropdown from "../component/StatutDropdown";
-import ResetFiltreButton from "../component/ResetFiltreButton";
 import { getListeStatut, getModeles } from "../../fonction/deviceFonction";
-import '../../css/filiale.css';
-import { getDevicesByFiliale, getListeFiliale, getFilialeStats } from "../../fonction/filialeFonction";
-import { getListeUtilisateurRecent } from "../../fonction/userFonction";
-import { getBadgeClass } from "../../fonction/deviceFonction";
-import UtilisateurDropDown from "../component/UtilisateurDropDown";
+import { statutClasseParId } from "../../fonction/utils/util";
+import {
+    getDevicesByFiliale,
+    getListeFiliale,
+    getFilialeStats,
+} from "../../fonction/filialeFonction";
 import { copyToClipboard } from "../../fonction/utils/util";
+import "../../css/events.css";
+import "../../css/devices.css";
+
+const NF = new Intl.NumberFormat("fr-FR");
+
+const asArray = (data) => (Array.isArray(data) ? data : data?.value || []);
+
+const statutClasse = (valeur) => {
+    const statut = String(valeur || "UNKNOWN").toUpperCase();
+    if (statut === "ACTIVE") return "is-active";
+    if (statut === "DELINQUENT") return "is-warning";
+    if (statut === "DISABLED" || statut === "DEPROVISIONED") return "is-neutral";
+    return "is-neutral";
+};
 
 function ListeDeviceFiliale() {
     const { id_filiale } = useParams();
     const navigate = useNavigate();
+
     const [listeStatuts, setListeStatuts] = useState([]);
-    const [statut, setStatut] = useState("");
-    const [search, setSearch] = useState("");
-    const debouncedSearch = useDebounce(search, 300);
+
+    // Libellé → id : permet de colorer les badges par id de statut.
+    const idStatutParNom = new Map(
+        (listeStatuts || []).map((s) => [String(s.nom || "").toUpperCase(), s.id])
+    );
+    const classeStatut = (status) => {
+        const id = idStatutParNom.get(String(status || "").toUpperCase());
+        return statutClasseParId(id) || classeStatut(status);
+    };
     const [modeles, setModeles] = useState([]);
-    const [modele, setModele] = useState("");
     const [filialeInfo, setFilialeInfo] = useState(null);
+    const [filialeTotal, setFilialeTotal] = useState(0);
+    const [activeCount, setActiveCount] = useState(0);
+
+    const [search, setSearch] = useState("");
+    const [utilisateurRecent, setUtilisateurRecent] = useState("");
+    const [modele, setModele] = useState("");
+    const [statut, setStatut] = useState("");
+    const [applique, setApplique] = useState({
+        search: "",
+        utilisateurRecent: "",
+        modele: "",
+        statut: "",
+    });
+
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [showAll, setShowAll] = useState(false);
-    const [activeCount, setActiveCount] = useState(0);
-    const [filialeTotal, setFilialeTotal] = useState(0);
+    const [viewMode, setViewMode] = useState("grid");
+    const [railOuvert, setRailOuvert] = useState(true);
+    const [reloadKey, setReloadKey] = useState(0);
     const [selectedDevice, setSelectedDevice] = useState(null);
     const [copiedSN, setCopiedSN] = useState(null);
-
-    const [listeUtilisateurRecent, setListeUtilisateurRecent] = useState([]);
-    const [utilisateurRecent, setUtilisateurRecent] = useState("");
 
     const fetchDevices = useCallback(
         (params) => getDevicesByFiliale(id_filiale, params),
         [id_filiale]
     );
 
-    const { items: devices, total, totalPages, loading, firstLoadDone } = usePaginatedData(
+    const filtresDevice = {
+        statut: applique.statut || undefined,
+        modele: applique.modele || undefined,
+        recherche: applique.search || undefined,
+        utilisateur_recent: applique.utilisateurRecent || undefined,
+        reload: reloadKey,
+    };
+
+    const { items: devices, total, totalPages, loading, error } = usePaginatedData(
         fetchDevices,
         showAll ? 1 : currentPage,
         showAll ? 10000 : pageSize,
-        {
-            id_statut: statut || undefined,
-            modele: modele || undefined,
-            recherche: debouncedSearch || undefined,
-            utilisateur_recent: utilisateurRecent || undefined
-        }
+        filtresDevice
     );
 
-    const getStatut = async () => {
+    const chargerFilialeInfo = async () => {
         try {
-            const data = await getListeStatut();
-            setListeStatuts(data || []);
+            const filiales = await getListeFiliale();
+            const courante = asArray(filiales).find(
+                (f) => String(f.id) === String(id_filiale)
+            );
+            setFilialeInfo(courante || null);
         } catch (e) {
             console.log(e);
         }
     };
 
-
-    const getUtilisateurRecent = async () => {
+    const chargerFilialeStats = async () => {
         try {
-            const data = await getListeUtilisateurRecent();
-            setListeUtilisateurRecent(data);
+            const stats = await getFilialeStats(id_filiale);
+            setFilialeTotal(Number(stats?.total) || 0);
+            setActiveCount(Number(stats?.actifs) || 0);
         } catch (e) {
-            console.log(e)
+            console.log(e);
         }
     };
 
-    const filtresCharges = useRef(false);
-    useEffect(() => {
-        if (!firstLoadDone || filtresCharges.current) return;
-        filtresCharges.current = true;
-        getStatut();
-        const chargerModeles = async () => {
-            const data = await getModeles();
-            setModeles(data);
-        };
-        chargerModeles();
-        getUtilisateurRecent();
-    }, [firstLoadDone]);
+    const chargerStatuts = async () => {
+        try {
+            const statuts = await getListeStatut();
+            setListeStatuts(asArray(statuts));
+        } catch (e) {
+            console.log(e);
+        }
+    };
 
-    const filtresActifs = statut !== "" || search !== "" || modele !== ""|| utilisateurRecent!="";
+    const chargerModeles = async () => {
+        try {
+            const modelesData = await getModeles();
+            setModeles(asArray(modelesData));
+        } catch (e) {
+            console.log(e);
+        }
+    };
+
+    useEffect(() => {
+        chargerFilialeInfo();
+        chargerFilialeStats();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id_filiale]);
+
+    useEffect(() => {
+        chargerStatuts();
+        chargerModeles();
+    }, []);
+
+    useEffect(() => {
+        if (!selectedDevice) return;
+        const onKey = (e) => {
+            if (e.key === "Escape") setSelectedDevice(null);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [selectedDevice]);
+
+    const appliquerFiltres = () => {
+        setApplique({
+            search: search.trim(),
+            utilisateurRecent: utilisateurRecent.trim(),
+            modele,
+            statut,
+        });
+        setReloadKey((key) => key + 1);
+        setCurrentPage(1);
+    };
 
     const reinitialiserFiltres = () => {
-        setUtilisateurRecent("");
-        setStatut("");
         setSearch("");
+        setUtilisateurRecent("");
         setModele("");
+        setStatut("");
+        setApplique({
+            search: "",
+            utilisateurRecent: "",
+            modele: "",
+            statut: "",
+        });
+        setReloadKey((key) => key + 1);
+        setCurrentPage(1);
+    };
+
+    const changerTaillePage = (valeur) => {
+        if (valeur === "all") {
+            setShowAll(true);
+        } else {
+            setShowAll(false);
+            setPageSize(Number(valeur));
+        }
         setCurrentPage(1);
     };
 
@@ -104,310 +194,486 @@ function ListeDeviceFiliale() {
         setTimeout(() => setCopiedSN(null), 2000);
     };
 
-    const chargerInfos = async () => {
-        try {
-            const [filiales, stats] = await Promise.all([
-                getListeFiliale(),
-                getFilialeStats(id_filiale),
-            ]);
-            if (filiales) {
-                const current = filiales.find(f => f.id === parseInt(id_filiale));
-                if (current) setFilialeInfo(current);
-            }
-            setActiveCount(stats?.actifs || 0);
-            setFilialeTotal(stats?.total || 0);
-        } catch (e) {
-            console.log(e);
-        }
-    };
+    const statutOptions = [
+        { value: "", label: "Tous les statuts" },
+        ...listeStatuts.map((s) => ({ value: s.nom, label: s.nom })),
+    ];
 
-    useEffect(() => {
-        chargerInfos();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id_filiale]);
+    const modeleOptions = [
+        { value: "", label: "Tous les modèles" },
+        ...modeles.map((m) => ({ value: m, label: m })),
+    ];
 
-    // Revenir à la page 1 quand le filtre change
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [statut, search, modele]);
+    const filtresActifs = Boolean(
+        applique.search ||
+        applique.utilisateurRecent ||
+        applique.modele ||
+        applique.statut
+    );
 
-    const otherCount = filialeTotal - activeCount;
+    const otherCount = Math.max(
+        0,
+        (Number(filialeTotal) || 0) - (Number(activeCount) || 0)
+    );
+
+    const cellules = [
+        { label: "Total appareils", valeur: Number(filialeTotal) || 0 },
+        { label: "Appareils actifs", valeur: Number(activeCount) || 0 },
+        { label: "Autres états", valeur: otherCount },
+    ];
+
+    const nomFiliale = filialeInfo?.org_unit_path
+        ? filialeInfo.org_unit_path.split("/").pop() || filialeInfo.org_unit_path
+        : `Filiale #${id_filiale}`;
+
+    const deviceColumns = [
+        {
+            header: "Modèle",
+            render: (d) => <strong>{d.modele || "—"}</strong>,
+        },
+        {
+            header: "N° série",
+            render: (d) => <span className="sfi-mono">{d.serial_number || "—"}</span>,
+        },
+        {
+            header: "Statut",
+            render: (d) => {
+                const status = d.status || d.nom_statut || "UNKNOWN";
+                return (
+                    <span className={`dv-status ${classeStatut(status)}`}>{status}</span>
+                );
+            },
+        },
+        {
+            header: "Adresse IP",
+            render: (d) => <span className="sfi-mono">{d.ip_adress || "N/A"}</span>,
+        },
+        {
+            header: "OS",
+            render: (d) => d.chromeos_version || "—",
+        },
+        {
+            header: "Filiale",
+            render: (d) => d.filiale || "—",
+        },
+        {
+            header: "Utilisateur",
+            render: (d) => (
+                <span title={d.utilisateur_email || ""}>
+                    {d.utilisateur_email || "Non renseigné"}
+                </span>
+            ),
+        },
+        {
+            header: "",
+            className: "text-right dv-table-action",
+            render: (d) => (
+                <button
+                    type="button"
+                    className="ev-action"
+                    style={{ height: 28 }}
+                    onClick={() => navigate(`/device/${d.id || d.id_device}`)}
+                >
+                    Voir détail
+                </button>
+            ),
+        },
+    ];
 
     return (
-        <>
-        <div className="space-y-8">
+        <div className="ev dv dv-filiale">
+            <section className="ev-band">
+                <div className="dv-crumb">
+                    <button
+                        type="button"
+                        className="dv-crumb-back"
+                        onClick={() => navigate("/filiale")}
+                    >
+                        <ChevronLeft size={14} /> Filiales
+                    </button>
+                    <span className="dv-crumb-sep">/</span>
+                    <span
+                        className="dv-crumb-current"
+                        title={filialeInfo?.org_unit_path || ""}
+                    >
+                        <Building2 size={13} />
+                        <span>{nomFiliale}</span>
+                    </span>
+                </div>
 
-                    {/* Breadcrumb */}
-                    <div className="breadcrumb-container">
-                        <button className="breadcrumb-back-btn" onClick={() => navigate('/filiale')}>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                            Filiales
+                <div className="ev-band-grid dv-band-grid">
+                    {cellules.map((cellule) => (
+                        <div key={cellule.label} className="ev-band-cell dv-band-cell">
+                            <span className="ev-band-label">{cellule.label}</span>
+                            <span className="ev-band-value">
+                                <AnimatedNumber value={cellule.valeur} />
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            <div className="ev-surface">
+                <aside className={railOuvert ? "ev-rail" : "ev-rail is-collapsed"}>
+                    <div className="ev-rail-head">
+                        <span className="ev-rail-title">Filtres</span>
+                        <button
+                            type="button"
+                            className="ev-rail-toggle"
+                            onClick={() => setRailOuvert((ouvert) => !ouvert)}
+                            aria-label={railOuvert ? "Replier les filtres" : "Déplier les filtres"}
+                        >
+                            {railOuvert ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
                         </button>
-                        <span className="breadcrumb-separator">/</span>
-                        <div className="breadcrumb-current" title={filialeInfo ? filialeInfo.org_unit_path : ''}>
-                            <Building2 className="w-3.5 h-3.5" />
-                            {filialeInfo ? (
-                                <span className="truncate max-w-[200px]">
-                                    {filialeInfo.org_unit_path.split('/').pop() || filialeInfo.org_unit_path}
+                    </div>
+
+                    {railOuvert ? (
+                        <div className="ev-rail-body">
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Search size={11} /> N° de série
                                 </span>
-                            ) : (
-                                `Filiale #${id_filiale}`
-                            )}
-                        </div>
-                    </div>
+                                <input
+                                    className="ev-input"
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="rechercher un numéro de série"
+                                />
+                            </div>
 
-                    {/* Stats */}
-                    <div className="stats stats-container glass-panel">
-                        <div className="stat place-items-center">
-                            <div className="stat-title text-zinc-400">Total Devices</div>
-                            <div className="stat-value neon-text-cyan text-4xl">{filialeTotal}</div>
-                            <div className="stat-desc text-zinc-500 flex items-center gap-1 mt-1">
-                                <Server className="w-3 h-3 text-emerald-500" /> Dans cette filiale
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <User size={11} /> E-mail utilisateur
+                                </span>
+                                <input
+                                    className="ev-input"
+                                    type="text"
+                                    value={utilisateurRecent}
+                                    onChange={(e) => setUtilisateurRecent(e.target.value)}
+                                    placeholder="utilisateur@exemple.com"
+                                />
+                            </div>
+
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Laptop size={11} /> Modèle
+                                </span>
+                                <SelectClair
+                                    value={modele}
+                                    options={modeleOptions}
+                                    onChange={setModele}
+                                    placeholder="Tous les modèles"
+                                />
+                            </div>
+
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Activity size={11} /> Statut
+                                </span>
+                                <SelectClair
+                                    value={statut}
+                                    options={statutOptions}
+                                    onChange={setStatut}
+                                    placeholder="Tous les statuts"
+                                />
+                            </div>
+
+                            <div className="ev-actions">
+                                <button
+                                    type="button"
+                                    className="ev-btn ev-btn--primary"
+                                    onClick={appliquerFiltres}
+                                >
+                                    Filtrer
+                                </button>
+                                <button
+                                    type="button"
+                                    className="ev-btn ev-btn--ghost"
+                                    onClick={reinitialiserFiltres}
+                                >
+                                    Réinitialiser
+                                </button>
                             </div>
                         </div>
-                        <div className="stat place-items-center border-t md:border-t-0 md:border-l border-white/5">
-                            <div className="stat-title text-zinc-400">Actifs</div>
-                            <div className="stat-value text-emerald-400 text-4xl">{activeCount}</div>
-                            <div className="stat-desc text-zinc-500">État ACTIVE</div>
-                        </div>
-                        <div className="stat place-items-center border-t md:border-t-0 md:border-l border-white/5">
-                            <div className="stat-title text-zinc-400">Autres états</div>
-                            <div className="stat-value text-purple-400 text-4xl">{otherCount}</div>
-                            <div className="stat-desc text-zinc-500">Inactifs / Autres</div>
-                        </div>
-                    </div>
+                    ) : null}
+                </aside>
 
-
-                    <div className="glass-panel rounded-2xl p-5 relative z-50">
-                        <div className="relative max-w-md mb-4">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                            <input
-                                type="text"
-                                placeholder="Rechercher par numéro de série…"
-                                value={search}
-                                onChange={e => setSearch(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50"
-                            />
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider">Statut :</span>
-                            <StatutDropdown
-                                listeStatuts={listeStatuts}
-                                statut={statut}
-                                setStatut={setStatut}
-                            />
-
-                            <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider ml-2">Modèle :</span>
-                            <StatutDropdown
-                                listeStatuts={modeles.map(m => ({ nom: m }))}
-                                statut={modele}
-                                setStatut={setModele}
-                                labelTous="Tous les modèles"
-                            />
-
-                            <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider ml-2">Utilisateur récent :</span>
-                            <UtilisateurDropDown
-                                listeUtilisateurRecent={listeUtilisateurRecent}
-                                utilisateurRecent={utilisateurRecent}
-                                setUtilisateurRecent={setUtilisateurRecent}
-                            />
-
-                            <ResetFiltreButton actif={filtresActifs} onClick={reinitialiserFiltres} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <div className="section-header">
-                            <h2 className="section-title">Devices de la filiale</h2>
-                            <span className="section-count">{total} device(s)</span>
-                        </div>
-
-                        {loading && devices.length === 0 ? (
-                            <DeviceListSkeleton />
-                        ) : devices.length === 0 ? (
-                            <div className="empty-state">
-                                <Laptop className="empty-state-icon" />
-                                <p className="empty-state-title">Aucun device trouvé dans cette filiale.</p>
+                <div className="ev-main">
+                    <div className="ev-toolbar">
+                        <span className="ev-label">{NF.format(total || 0)} APPAREIL(S)</span>
+                        <div className="ev-toolbar-right">
+                            <div className="ev-seg">
+                                <button
+                                    type="button"
+                                    className={viewMode === "table" ? "ev-seg-btn is-active" : "ev-seg-btn"}
+                                    onClick={() => setViewMode("table")}
+                                    aria-label="Vue liste"
+                                >
+                                    <List size={13} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className={viewMode === "grid" ? "ev-seg-btn is-active" : "ev-seg-btn"}
+                                    onClick={() => setViewMode("grid")}
+                                    aria-label="Vue grille"
+                                >
+                                    <LayoutGrid size={13} />
+                                </button>
                             </div>
-                        ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                                {devices.map((d) => (
-                                    <div key={d.id || d.serial_number} className="device-card">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <div className="p-2.5 bg-white/5 rounded-xl text-zinc-300">
-                                                <Laptop className="w-5 h-5" />
-                                            </div>
-                                            <span className="text-zinc-500 text-xs flex items-center gap-1">
-                                                <Users className="w-3.5 h-3.5 text-cyan-400" /> Device #{d.id}
-                                            </span>
-                                            <span className={`status-badge ${getBadgeClass(d.id_status != null ? d.id_status : d.status)}`}>
-                                                {d.status || 'N/A'}
-                                            </span>
-                                        </div>
+                            <label className="ev-pagesize">
+                                Par page
+                                <div className="ev-pagesize-dd">
+                                    <SelectClair
+                                        value={showAll ? "all" : pageSize}
+                                        options={[
+                                            { value: 5, label: "5" },
+                                            { value: 10, label: "10" },
+                                            { value: "all", label: "Tout" },
+                                        ]}
+                                        onChange={changerTaillePage}
+                                    />
+                                </div>
+                            </label>
+                        </div>
+                    </div>
 
-                                        <div className="card-title text-base text-zinc-100 mb-1 line-clamp-1" title={d.modele}>
-                                            {d.modele || 'Unknown Model'}
-                                        </div>
-                                        <div className="text-xs text-zinc-500 font-mono mb-4 flex items-center gap-1">
-                                            <Network className="w-3 h-3" /> {d.ip_adress || 'N/A'}
-                                        </div>
-
-                                        <div className="flex flex-col gap-2 mt-auto text-xs text-zinc-400">
-                                            <div className="flex justify-between items-center">
-                                                <span>S/N</span>
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="text-zinc-300 font-mono">{d.serial_number}</span>
+                    {loading && devices.length === 0 ? (
+                        <div className="ev-grid dv-grid" aria-hidden="true">
+                            {Array.from({ length: 6 }).map((_, index) => (
+                                <div
+                                    key={index}
+                                    className="ev-card dv-card dv-card--skeleton"
+                                >
+                                    <div className="dv-card-top">
+                                        <Skeleton className="h-4 w-2/3 dv-skeleton" />
+                                        <Skeleton className="h-5 w-16 dv-skeleton" />
+                                    </div>
+                                    <Skeleton className="h-3 w-1/3 dv-skeleton" />
+                                    <div className="dv-skeleton-meta">
+                                        {Array.from({ length: 4 }).map((__, i) => (
+                                            <Skeleton key={i} className="h-3 w-full dv-skeleton" />
+                                        ))}
+                                    </div>
+                                    <Skeleton className="h-8 w-full dv-skeleton" />
+                                </div>
+                            ))}
+                        </div>
+                    ) : error ? (
+                        <EmptyState
+                            icon={Laptop}
+                            title="Impossible de charger les appareils."
+                            subtitle="Réessayez dans un instant."
+                        />
+                    ) : devices.length === 0 ? (
+                        <EmptyState
+                            icon={Laptop}
+                            title="Aucun appareil trouvé"
+                            subtitle={
+                                filtresActifs
+                                    ? "Aucun appareil ne correspond aux filtres actifs."
+                                    : "Aucun appareil dans cette filiale."
+                            }
+                        />
+                    ) : viewMode === "table" ? (
+                        <GenericTable columns={deviceColumns} data={devices} />
+                    ) : (
+                        <div className="ev-grid dv-grid">
+                            {devices.map((d) => {
+                                const status = d.status || d.nom_statut || "UNKNOWN";
+                                const email = d.utilisateur_email || "Non renseigné";
+                                return (
+                                    <article
+                                        className="ev-card dv-card"
+                                        key={d.id_device || d.serial_number}
+                                    >
+                                        <div className="dv-card-top">
+                                            <div className="dv-card-heading">
+                                                <h3
+                                                    className="dv-card-title"
+                                                    title={d.modele || "Modèle inconnu"}
+                                                >
+                                                    {d.modele || "Modèle inconnu"}
+                                                </h3>
+                                                <span className="dv-serial">
+                                                    <span className="dv-serial-value">
+                                                        {d.serial_number || "—"}
+                                                    </span>
                                                     <button
+                                                        type="button"
+                                                        className="dv-copy-btn"
                                                         onClick={() => handleCopySN(d.serial_number)}
-                                                        className="copy-btn"
+                                                        aria-label="Copier le numéro de série"
                                                         title="Copier le numéro de série"
                                                     >
-                                                        {copiedSN === d.serial_number
-                                                            ? <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                                            : <Copy className="w-3.5 h-3.5" />
-                                                        }
+                                                        {copiedSN === d.serial_number ? (
+                                                            <Check size={12} />
+                                                        ) : (
+                                                            <Copy size={12} />
+                                                        )}
                                                     </button>
-                                                </div>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span>OS Version</span>
-                                                <span className="text-zinc-300">{d.chromeos_version || 'N/A'}</span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span>Chrome</span>
-                                                <span className="text-zinc-300">{d.chrome_version || 'N/A'}</span>
-                                            </div>
-                                            <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
-                                                <span className="flex items-center gap-1">
-                                                    <Network className="w-3 h-3" /> MAC
-                                                </span>
-                                                <span className="text-zinc-300 font-mono truncate max-w-[140px]">
-                                                    {d.mac_adress || 'N/A'}
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
-                                                <span className="flex items-center gap-1"><User className="w-3 h-3" /> Assigné</span>
-                                                <span className="truncate max-w-[120px]" title={d.utilisateur_email || 'Non renseigné'}>{d.utilisateur_email || 'Non renseigné'}</span>
-                                            </div>
-                                            <div className="flex justify-between mt-2 pt-2 border-t border-white/5">
-                                                <span className="flex items-center gap-1"><Users className="w-3 h-3 text-cyan-400" /> Récents</span>
-                                                <span className="text-cyan-400 truncate max-w-[150px]" title={d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun utilisateur récent (non remonté par Google)'}>
-                                                    {d.utilisateurs_recents?.length > 0 ? d.utilisateurs_recents.join(", ") : 'Aucun'}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between items-center mt-3 pt-3 border-t border-white/5 gap-2">
-                                                <button
-                                                    onClick={() => setSelectedDevice(d)}
-                                                    className="px-3 py-1.5 text-xs font-semibold text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 hover:border-cyan-500/50 rounded-xl transition-all flex items-center gap-1 cursor-pointer shadow-sm"
-                                                >
-                                                    Voir utilisateur récents 
-                                                </button>
-                                                <button
-                                                    onClick={() => navigate(`/device/${d.id || d.id_device}`)}
-                                                    className="px-2.5 py-1.5 text-xs font-semibold text-zinc-300 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                                                >
-                                                    Voir détails
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    <Pagination
-                        page={currentPage}
-                        pageSize={pageSize}
-                        totalPages={totalPages}
-                        total={total}
-                        loading={loading}
-                        showAll={showAll}
-                        onPageChange={setCurrentPage}
-                        onPageSizeChange={(size) => {
-                            if (size === 'all') {
-                                setShowAll(true);
-                                setCurrentPage(1);
-                            } else {
-                                setShowAll(false);
-                                setPageSize(size);
-                                setCurrentPage(1);
-                            }
-                        }}
-                    />
-                </div>
-
-            {selectedDevice && (
-                <div className="modal-overlay" onClick={() => setSelectedDevice(null)}>
-                    <div className="modal-content">
-                        <div className="p-5 border-b border-white/10 flex justify-between items-center bg-zinc-900/60">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2.5 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.2)]">
-                                    <Users className="w-5 h-5" />
-                                </div>
-                                <div>
-                                    <h3 className="text-base font-bold text-zinc-100">
-                                        Historique des Utilisateurs Récents
-                                    </h3>
-                                    <p className="text-xs text-zinc-400 mt-0.5">
-                                        {selectedDevice.modele || 'Device'} <span className="text-zinc-500 font-mono">({selectedDevice.serial_number})</span>
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setSelectedDevice(null)}
-                                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        <div className="p-5 space-y-2.5 max-h-[60vh] overflow-y-auto">
-                            {selectedDevice.utilisateurs_recents && selectedDevice.utilisateurs_recents.length > 0 ? (
-                                selectedDevice.utilisateurs_recents.map((u, index) => {
-                                    const userEmail = typeof u === 'string' ? u : (u.email || u.userEmail || 'Inconnu');
-                                    const isLatest = index === selectedDevice.utilisateurs_recents.length - 1;
-                                    return (
-                                        <div key={index} className="user-item">
-                                            <div className="flex items-center gap-3">
-                                                <div className={`p-2 rounded-lg ${isLatest ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'bg-white/5 text-zinc-400'}`}>
-                                                    <User className="w-4 h-4" />
-                                                </div>
-                                                <div>
-                                                    <p className="text-xs font-medium text-zinc-200">{userEmail}</p>
-                                                    {isLatest && (
-                                                        <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">
-                                                            Dernier connecté
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <span className="text-[11px] text-zinc-500 font-mono bg-zinc-900/60 px-2 py-0.5 rounded-md border border-white/5">
-                                                #{index + 1}
+                                            <span className={`dv-status ${classeStatut(status)}`}>
+                                                {status}
                                             </span>
                                         </div>
-                                    );
-                                })
-                            ) : (
-                                <div className="text-center py-8 border border-dashed border-white/10 rounded-xl bg-white/[0.01]">
-                                    <User className="w-8 h-8 text-zinc-600 mx-auto mb-2 opacity-50" />
-                                    <p className="text-xs text-zinc-400">Aucun utilisateur récent enregistré pour ce périphérique.</p>
-                                </div>
-                            )}
-                        </div>
 
-                        <div className="p-4 border-t border-white/10 bg-zinc-900/60 flex justify-end">
-                            <button
-                                onClick={() => setSelectedDevice(null)}
-                                className="px-4 py-2 text-xs font-semibold rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/20 hover:border-cyan-500/50 transition-all cursor-pointer shadow-md"
-                            >
-                                Fermer
-                            </button>
+                                        <dl className="dv-meta">
+                                            <dt>IP</dt>
+                                            <dd className="sfi-mono">{d.ip_adress || "N/A"}</dd>
+                                            <dt>OS</dt>
+                                            <dd>{d.chromeos_version || "—"}</dd>
+                                            <dt>Filiale</dt>
+                                            <dd>{d.filiale || "—"}</dd>
+                                            <dt>Utilisateur</dt>
+                                            <dd className="dv-meta-user">
+                                                <span title={email}>{email}</span>
+                                            </dd>
+                                        </dl>
+
+                                        <button
+                                            type="button"
+                                            className="ev-action dv-action"
+                                            onClick={() => navigate(`/device/${d.id || d.id_device}`)}
+                                        >
+                                            Voir détail <ChevronRight size={13} />
+                                        </button>
+                                    </article>
+                                );
+                            })}
                         </div>
+                    )}
+
+                    <div className="ev-foot">
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={loading || currentPage <= 1}
+                            onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                        >
+                            Précédent
+                        </button>
+                        <span>
+                            {currentPage} / {totalPages || 1}
+                        </span>
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={loading || currentPage >= totalPages}
+                            onClick={() => setCurrentPage((page) => page + 1)}
+                        >
+                            Suivant
+                        </button>
                     </div>
                 </div>
-            )}
-        </>
+            </div>
+
+            {selectedDevice &&
+                createPortal(
+                    <div
+                        className="dv-modal-overlay"
+                        onClick={() => setSelectedDevice(null)}
+                    >
+                        <div
+                            className="dv-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="dv-modal-title-filiale"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="dv-modal-head">
+                                <div className="dv-modal-head-main">
+                                    <div className="dv-modal-icon">
+                                        <Users size={16} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h2 className="dv-modal-title" id="dv-modal-title-filiale">
+                                            Historique des utilisateurs récents
+                                        </h2>
+                                        <p className="dv-modal-subtitle">
+                                            {selectedDevice.modele || "Appareil"}{" "}
+                                            <span className="sfi-mono">
+                                                ({selectedDevice.serial_number || "—"})
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="dv-modal-close"
+                                    onClick={() => setSelectedDevice(null)}
+                                    aria-label="Fermer"
+                                    autoFocus
+                                >
+                                    <X size={16} />
+                                </button>
+                            </div>
+
+                            <div className="dv-modal-body">
+                                {selectedDevice.utilisateurs_recents &&
+                                    selectedDevice.utilisateurs_recents.length > 0 ? (
+                                    selectedDevice.utilisateurs_recents.map((u, index) => {
+                                        const userEmail =
+                                            typeof u === "string"
+                                                ? u
+                                                : u.email || u.userEmail || "Inconnu";
+                                        const isLatest =
+                                            index ===
+                                            selectedDevice.utilisateurs_recents.length - 1;
+                                        return (
+                                            <div
+                                                key={index}
+                                                className={
+                                                    isLatest ? "dv-recent is-latest" : "dv-recent"
+                                                }
+                                            >
+                                                <div className="dv-recent-main">
+                                                    <span className="dv-recent-icon">
+                                                        <User size={13} />
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <p className="dv-recent-email" title={userEmail}>
+                                                            {userEmail}
+                                                        </p>
+                                                        {isLatest && (
+                                                            <span className="dv-recent-badge">
+                                                                Dernier connecté
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <span className="dv-recent-index">
+                                                    #{index + 1}
+                                                </span>
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    <div className="dv-modal-empty">
+                                        <User size={26} />
+                                        <p>
+                                            Aucun utilisateur récent enregistré pour ce
+                                            périphérique.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="dv-modal-foot">
+                                <button
+                                    type="button"
+                                    className="dv-modal-close-btn"
+                                    onClick={() => setSelectedDevice(null)}
+                                >
+                                    Fermer
+                                </button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+        </div>
     );
 }
 

@@ -1,358 +1,480 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Server, Laptop, Bell, BellRing, Printer, Zap, Cpu, Monitor, CheckCircle2, X, Building2, UserCheck } from 'lucide-react';
-import { getDashboardSummary, getStatusStyle } from "../fonction/deviceFonction";
-import DashboardSkeleton from "../components/skeletons/DashboardSkeleton";
-import '../css/liste.css';
-import '../css/filiale.css';
+import { Check, Copy, X, ArrowRight } from "lucide-react";
+import { getDashboardSummary } from "../fonction/deviceFonction";
+import { get5AlertesRecents } from "../fonction/alerteFonction";
+import { getListeStatut } from "../fonction/statutFonction";
+import { copyToClipboard,ago,chipType} from "../fonction/utils/util";
+import { PALETTE, STATUS_COLORS_BY_ID, STATUS_FALLBACK } from "../styles/palette";
+import "../css/dashboard.css";
+
+const NF = new Intl.NumberFormat("fr-FR");
+
+/* Compteur animé : 0 -> valeur, easeOutCubic, respecte prefers-reduced-motion */
+function AnimatedNumber({ value, duration = 900 }) {
+    const target = Number(value) || 0;
+    const [current, setCurrent] = useState(0);
+    const fromRef = useRef(0);
+    const rafRef = useRef(null);
+
+    // Mouvement réduit : on affiche directement la valeur finale
+    const afficherDirectement = () => {
+        setCurrent(target);
+        fromRef.current = target;
+    };
+
+    // Animation de la valeur actuelle vers la cible
+    const animer = () => {
+        const start = performance.now();
+        const from = fromRef.current;
+
+        const tick = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            setCurrent(from + (target - from) * eased);
+
+            if (p < 1) {
+                rafRef.current = requestAnimationFrame(tick);
+            } else {
+                fromRef.current = target;
+            }
+        };
+
+        rafRef.current = requestAnimationFrame(tick);
+    };
+
+    // Arrête l'animation en cours
+    const arreter = () => cancelAnimationFrame(rafRef.current);
+
+    useEffect(() => {
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+        if (reduce) {
+            rafRef.current = requestAnimationFrame(afficherDirectement);
+        } else {
+            animer();
+        }
+
+        return arreter;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [target, duration]);
+
+    return NF.format(Math.round(current));
+}
+
+const FALLBACK = STATUS_FALLBACK;
+
+function Donut({ segments, center, sub }) {
+    const [hover, setHover] = useState(null);
+    const total = segments.reduce((acc, x) => acc + x.value, 0) || 1;
+    const R = 42;
+    const C = 2 * Math.PI * R;
+
+    const parts = segments
+        .filter((s) => s.value > 0)
+        .reduce((acc, s) => {
+            const prev = acc[acc.length - 1];
+            acc.push({
+                ...s,
+                len: (s.value / total) * C,
+                offset: prev ? prev.offset + prev.len : 0,
+                index: acc.length,
+            });
+            return acc;
+        }, []);
+
+    return (
+        <div className="dash-donut-wrap">
+            <svg className="dash-donut" viewBox="0 0 100 100" role="img" aria-hidden="true">
+                <circle className="dash-donut-track" cx="50" cy="50" r={R} fill="none" strokeWidth="10" />
+                {parts.map((s, i) => (
+                    <circle
+                        key={s.label}
+                        cx="50"
+                        cy="50"
+                        r={R}
+                        fill="none"
+                        stroke={s.color}
+                        strokeWidth={hover === i ? 13 : 10}
+                        strokeDasharray={`${Math.max(s.len - 1.2, 0.9)} ${C}`}
+                        strokeDashoffset={-s.offset}
+                        className="dash-donut-seg"
+                        onMouseEnter={() => setHover(i)}
+                        onMouseLeave={() => setHover(null)}
+                    />
+                ))}
+            </svg>
+
+            <div className="dash-donut-center">
+                {hover === null ? (
+                    <>
+                        <span className="dash-donut-number">{center}</span>
+                        <span className="dash-donut-label">{sub}</span>
+                    </>
+                ) : (
+                    <>
+                        <span className="dash-donut-number" style={{ color: parts[hover].color }}>
+                            {NF.format(parts[hover].value)}
+                        </span>
+                        <span className="dash-donut-label">{parts[hover].label}</span>
+                    </>
+                )}
+            </div>
+
+            {hover !== null && (
+                <div className="dash-donut-tip" role="status">
+                    <span className="dash-dot" style={{ background: parts[hover].color }} />
+                    <span className="dash-donut-tip-label">{parts[hover].label}</span>
+                    <span className="dash-donut-tip-value">{NF.format(parts[hover].value)}</span>
+                    <span className="dash-donut-tip-pct">
+                        {((parts[hover].value / total) * 100).toFixed(1)} %
+                    </span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Legend({ items }) {
+    return (
+        <div className="dash-legend">
+            {items.map((it) => {
+                const contenu = (
+                    <>
+                        <span className="dash-dot" style={{ background: it.color }} />
+                        <span className="dash-legend-label">{it.label}</span>
+                        <span className="dash-legend-value"><AnimatedNumber value={it.value} duration={700} /></span>
+                    </>
+                );
+                return it.onClick ? (
+                    <button
+                        type="button"
+                        className="dash-legend-item dash-hit"
+                        key={it.label}
+                        onClick={it.onClick}
+                        title={`Voir les événements ${it.label}`}
+                    >
+                        {contenu}
+                    </button>
+                ) : (
+                    <div className="dash-legend-item" key={it.label}>{contenu}</div>
+                );
+            })}
+        </div>
+    );
+}
+
+
+
+const EVENT_TARGET = {
+    "KERNEL": "/liste/event?type=CRASH_TYPE_KERNEL",
+    "EC": "/liste/event?type=CRASH_TYPE_EMBEDDED_CONTROLLER",
+    "APP / WEB": "/liste/event?type=CRASH_TYPE_BROWSER",
+    "AUTRES": "/liste/event?type=UNKNOWN",
+};
 
 function Dashboard() {
     const navigate = useNavigate();
     const location = useLocation();
-    const [loading, setLoading] = useState(false);
+
     const [summary, setSummary] = useState(null);
+    const [alertes, setAlertes] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [copied, setCopied] = useState(null);
+    const [statutsRef, setStatutsRef] = useState([]);
     const [showWelcome, setShowWelcome] = useState(Boolean(location.state?.welcome));
 
-    const fetchData = async () => {
+    const chargerDashboard = async () => {
         try {
-            setLoading(true);
-            const data = await getDashboardSummary();
-            if (data) setSummary(data);
+            const response = await getDashboardSummary();
+            setSummary(response);
         } catch (e) {
             console.log(e);
-        } finally {
-            setLoading(false);
+        }
+    };
+
+    const chargerAlertes = async () => {
+        try {
+            const response = await get5AlertesRecents();
+            setAlertes(response);
+        } catch (e) {
+            console.log(e);
         }
     };
 
     useEffect(() => {
-        fetchData();
+        const charger = async () => {
+            await chargerDashboard();
+            await chargerAlertes();
+            const referentiel = await getListeStatut();
+            setStatutsRef(referentiel || []);
+            setLoading(false);
+        };
+        charger();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
-        if (!location.state?.welcome) return;
-        const timer = setTimeout(() => setShowWelcome(false), 8000);
-        return () => clearTimeout(timer);
-    }, [location.state]);
+        if (!showWelcome) return;
+        const t = setTimeout(() => setShowWelcome(false), 8000);
+        return () => clearTimeout(t);
+    }, [showWelcome]);
 
-    const stats = {
-        total: summary?.nb_total_appareils || 0,
-        par_statut: summary?.repartition_statuts || {},
-        par_type: summary?.repartition_types || {}
+    // Statuts et types
+    // On retrouve l'id à partir du libellé renvoyé par la vue, puis on colore
+    // par id : renommer un statut ne casse plus la couleur.
+    const idParNom = new Map(
+        (statutsRef || []).map((s) => [String(s.nom || "").toUpperCase(), s.id])
+    );
+
+    const statuts = Object.entries(summary?.repartition_statuts || {}).map(([label, value], i) => {
+        const id = idParNom.get(String(label || "").toUpperCase());
+        return {
+            label,
+            value,
+            id,
+            color: STATUS_COLORS_BY_ID[id] || FALLBACK[i % FALLBACK.length],
+        };
+    });
+
+    const types = Object.entries(summary?.repartition_types || {})
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+    // Événements
+    const evenements = Object.entries(summary?.repartition_evenements || {});
+
+    const compterEvenements = (condition) =>
+        evenements
+            .filter(([type]) => condition((type || "").toUpperCase()))
+            .reduce((somme, [, n]) => somme + n, 0);
+
+    const totalEvents = summary?.nb_crashs || 0;
+    const kernel = compterEvenements((t) => t.includes("KERNEL"));
+    const ec = compterEvenements((t) => ["EMBEDDED", "CONTROLLER", "EC"].some((m) => t.includes(m)));
+    const app = compterEvenements((t) => t.endsWith("BROWSER") || t.endsWith("_APP") || t === "APP");
+    const autres = Math.max(0, totalEvents - kernel - ec - app);
+
+    // Alertes
+    const actives = summary?.alerte_active || 0;
+    const resolues = summary?.alerte_resolue || 0;
+
+    const filiales = summary?.nb_filiales || 0;
+    const utilisateurs = summary?.nb_utilisateurs_recents || 0;
+    const imprimantes = summary?.nb_imprimantes || 0;
+    const total = summary?.nb_total_appareils || 0;
+
+    const sommeStatuts = statuts.reduce((somme, s) => somme + s.value, 0);
+    const statutTotal = sommeStatuts || total || 1;
+    // nb_actifs est calculé côté SQL par identifiant de statut : il reste
+    // valable même si le statut est renommé (ex. « ACTIVE » → « mandeha »).
+    const nbActifs = summary?.nb_actifs
+        ?? statuts.find((s) => s.label?.toUpperCase() === "ACTIVE")?.value
+        ?? 0;
+    const actifPct = total ? (nbActifs / total) * 100 : 0;
+
+    const eventSegments = [
+        { label: "KERNEL", value: kernel, color: PALETTE.critical },
+        { label: "EC", value: ec, color: PALETTE.warning },
+        { label: "APP / WEB", value: app, color: PALETTE.teal500 },
+        { label: "AUTRES", value: autres, color: PALETTE.slate },
+    ].filter((s) => s.value > 0);
+
+    const alertSegments = [
+        { label: "ACTIVES", value: actives, color: PALETTE.critical },
+        { label: "RÉSOLUES", value: resolues, color: PALETTE.success },
+    ].filter((s) => s.value > 0);
+
+    const copy = async (a) => {
+        const ok = await copyToClipboard(a.serial_number);
+        if (!ok) return;
+        setCopied(a.id);
+        setTimeout(() => setCopied(null), 1800);
     };
 
-    const repartitionEvenements = summary?.repartition_evenements || {};
-    const compterTypes = (motsCles) => Object.entries(repartitionEvenements)
-        .filter(([type]) => motsCles.some((mot) => (type || "").toUpperCase().includes(mot)))
-        .reduce((somme, [, nombre]) => somme + nombre, 0);
-
-    // Indicateurs événements et imprimantes issus du résumé backend
-    const totalEvents = summary?.nb_crashs || 0;
-    const kernelEvents = compterTypes(["KERNEL"]);
-    const ecEvents = compterTypes(["EMBEDDED", "CONTROLLER", "EC"]);
-    const appEvents = compterTypes(["BROWSER", "APP"]);
-    const otherEvents = totalEvents - kernelEvents - ecEvents - appEvents;
-    const totalPrinters = summary?.nb_imprimantes || 0;
-
-    // Alertes (issues du résumé backend)
-    const totalAlertes = summary?.total_alerte || 0;
-    const alertesActives = summary?.alerte_active || 0;
-    const alertesResolues = summary?.alerte_resolue || 0;
-
-    // Indicateurs parc & utilisateurs
-    const nbFiliales = summary?.nb_filiales || 0;
-    const nbUtilisateursRecents = summary?.nb_utilisateurs_recents || 0;
-
-
     return (
-        <div className="space-y-8">
-                    <div className="flex justify-between items-end">
-                        <div>
-                            <h1 className="text-3xl font-bold tracking-tight text-zinc-100 flex items-center gap-3">
-                                <Server className="w-8 h-8 text-cyan-400" />
-                                Tableau de Bord
-                            </h1>
-                            <p className="text-zinc-400 mt-2 font-medium tracking-wide">
-                                Vue d'ensemble du parc informatique
-                            </p>
-                        </div>
-                    </div>
+        <div className="dash">
+            {/* ---------------------------------------------------- bande */}
+            <section className="dash-band">
+                <div className="dash-band-grid">
+                    <button type="button" className="dash-band-cell dash-band-cell--btn" onClick={() => navigate("/filiale")}>
+                        <span className="dash-band-label">Nombre de filiales</span>
+                        <strong className="dash-band-value"><AnimatedNumber value={filiales} /></strong>
+                    </button>
+                    <button type="button" className="dash-band-cell dash-band-cell--btn" onClick={() => navigate("/entreprise/utilisateurs")}>
+                        <span className="dash-band-label">Nombre d'utilisateurs récents</span>
+                        <strong className="dash-band-value"><AnimatedNumber value={utilisateurs} /></strong>
+                    </button>
+                    <button type="button" className="dash-band-cell dash-band-cell--btn" onClick={() => navigate("/imprimantes")}>
+                        <span className="dash-band-label">Nombre d'imprimantes</span>
+                        <strong className="dash-band-value"><AnimatedNumber value={imprimantes} /></strong>
+                    </button>
+                    <button type="button" className="dash-band-cell dash-band-cell--btn" onClick={() => navigate("/liste/device")}>
+                        <span className="dash-band-label">Nombre d'appareils</span>
+                        <strong className="dash-band-value"><AnimatedNumber value={total} /></strong>
+                    </button>
+                </div>
+            </section>
 
-                    {showWelcome && (
-                        <div className="flex items-start justify-between gap-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-                            <div className="flex items-center gap-2">
-                                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                                <span>
-                                    Compte créé avec succès. Bienvenue ! Votre accès par défaut est en <strong>lecture seule</strong>.
-                                </span>
-                            </div>
-                            <button
-                                onClick={() => setShowWelcome(false)}
-                                className="text-emerald-300 hover:text-emerald-100 transition-colors"
-                                title="Fermer"
-                            >
-                                <X className="w-4 h-4" />
+            {showWelcome && (
+                <div className="dash-welcome">
+                    <span>Compte créé avec succès. Votre accès par défaut est en lecture seule.</span>
+                    <button type="button" onClick={() => setShowWelcome(false)} aria-label="Fermer">
+                        <X size={15} />
+                    </button>
+                </div>
+            )}
+
+            {/* ---------------------------------------------------- surface bento */}
+            <div className="dash-surface">
+                <div className="dash-grid">
+
+                    {/* Événements */}
+                    <article className="dash-cell">
+                        <div className="dash-cell-head">
+                            <h2 className="dash-cell-title">Nombre d'événements</h2>
+                            <span className="dash-cell-note">{NF.format(totalEvents)}</span>
+                        </div>
+                        <button type="button" className="dash-cell-value dash-hit" onClick={() => navigate("/liste/event")}><AnimatedNumber value={totalEvents} /></button>
+                        <span className="dash-cell-sub">collectés sur la période</span>
+                        <Donut
+                            segments={eventSegments}
+                            center={<AnimatedNumber value={totalEvents} />}
+                            sub="au total"
+                        />
+                        <Legend items={eventSegments.map((it) => ({ ...it, onClick: () => navigate(EVENT_TARGET[it.label] || "/liste/event") }))} />
+                    </article>
+
+                    {/* Alertes */}
+                    <article className="dash-cell">
+                        <div className="dash-cell-head">
+                            <h2 className="dash-cell-title">Nombre d'alertes</h2>
+                            <span className="dash-cell-note">{NF.format(resolues)} résolues</span>
+                        </div>
+                        <button type="button" className="dash-cell-value dash-hit" onClick={() => navigate("/alerte/device")}><AnimatedNumber value={actives} /></button>
+                        <span className="dash-cell-sub">en attente de traitement</span>
+                        <Donut
+                            segments={alertSegments}
+                            center={<AnimatedNumber value={actives} />}
+                            sub="alertes"
+                        />
+                        <Legend items={alertSegments.map((it) => ({ ...it, onClick: () => navigate(it.label === "ACTIVES" ? "/alerte/device" : "/alerte/device/resolue") }))} />
+                    </article>
+
+                    {/* Statuts */}
+                    <article className="dash-cell">
+                        <div className="dash-cell-head">
+                            <h2 className="dash-cell-title">Nombre d'appareils par statut</h2>
+                            <span className="dash-cell-note">{NF.format(total)}</span>
+                        </div>
+                        <button type="button" className="dash-cell-value dash-hit" onClick={() => navigate("/liste/device")}><AnimatedNumber value={total} /></button>
+                        <span className="dash-cell-sub">
+                            {actifPct.toFixed(1)} % actifs · {total - nbActifs} à traiter
+                        </span>
+                        <div className="dash-split-bar">
+                            {statuts.map((s, i) => (
+                                <span
+                                    key={i}
+                                    className="dash-split-seg"
+                                    style={{ width: `${(s.value / statutTotal) * 100}%`, background: s.color }}
+                                />
+                            ))}
+                        </div>
+                        {statuts.length === 0 && <p className="dash-empty">Aucun appareil enregistré.</p>}
+                        {statuts.map((s, i) => (
+                            <button type="button" className="dash-status-row dash-hit" key={i} onClick={() => navigate(`/liste/device?status=${encodeURIComponent(s.label)}`)}>
+                                <span className="dash-dot" style={{ background: s.color }} />
+                                <span className="dash-status-label">{s.label}</span>
+                                <span className="dash-status-value"><AnimatedNumber value={s.value} duration={700} /></span>
+                                <span className="dash-status-pct">{((s.value / statutTotal) * 100).toFixed(1)} %</span>
+                            </button>
+                        ))}
+                    </article>
+
+                    {/* Modèles */}
+                    <article className="dash-cell">
+                        <div className="dash-cell-head">
+                            <h2 className="dash-cell-title">Modèles d'appareils</h2>
+                            <button type="button" className="dash-link" onClick={() => navigate("/liste/device")}>
+                                Voir <ArrowRight size={12} />
                             </button>
                         </div>
-                    )}
-
-                    {loading ? (
-                        <DashboardSkeleton />
-                    ) : (
-                        <div className="space-y-8">
-
-                            {/* Section Parc & utilisateurs */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div
-                                    className="device-card group bg-cyan-500/5 border-cyan-500/30 cursor-pointer"
-                                    onClick={() => navigate("/filiale")}
-                                    style={{
-                                        '--card-glow': 'radial-gradient(circle at top right, rgba(6, 182, 212, 0.08), transparent 70%)',
-                                        '--card-border-hover': 'rgba(6, 182, 212, 0.5)',
-                                        '--card-shadow': 'rgba(6, 182, 212, 0.2)'
-                                    }}
-                                >
-                                    <div className="relative z-10">
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div className="p-2.5 bg-white/5 rounded-xl text-cyan-400 border border-cyan-500/20">
-                                                <Building2 className="w-5 h-5" />
-                                            </div>
-                                        </div>
-                                        <div className="text-3xl font-bold text-zinc-100 mb-1">{nbFiliales}</div>
-                                        <div className="text-sm font-medium text-zinc-400">Filiales</div>
-                                    </div>
+                        {types.length === 0 && <p className="dash-empty">Aucun modèle identifié.</p>}
+                        {types.map(([name, count], i) => (
+                            <button type="button" className="dash-model-row dash-hit" key={name} onClick={() => navigate(`/liste/device?type=${encodeURIComponent(name)}`)}>
+                                <div className="dash-model-top">
+                                    <span className="dash-model-name" title={name}>{name}</span>
+                                    <span className="dash-model-count"><AnimatedNumber value={count} duration={700} /></span>
                                 </div>
-
-                                <div
-                                    className="device-card group bg-violet-500/5 border-violet-500/30 cursor-pointer"
-                                    onClick={() => navigate("/entreprise/utilisateurs")}
-                                    style={{
-                                        '--card-glow': 'radial-gradient(circle at top right, rgba(139, 92, 246, 0.08), transparent 70%)',
-                                        '--card-border-hover': 'rgba(139, 92, 246, 0.5)',
-                                        '--card-shadow': 'rgba(139, 92, 246, 0.2)'
-                                    }}
-                                >
-                                    <div className="relative z-10">
-                                        <div className="flex justify-between items-start mb-3">
-                                            <div className="p-2.5 bg-white/5 rounded-xl text-violet-400 border border-violet-500/20">
-                                                <UserCheck className="w-5 h-5" />
-                                            </div>
-                                        </div>
-                                        <div className="text-3xl font-bold text-zinc-100 mb-1">{nbUtilisateursRecents}</div>
-                                        <div className="text-sm font-medium text-zinc-400">Utilisateurs récents</div>
-                                        <p className="text-[11px] text-zinc-500 mt-1">Distincts sur les appareils</p>
-                                    </div>
+                                <div className="dash-model-bar">
+                                    <span
+                                        className={i === 0 ? "" : "is-muted"}
+                                        style={{ width: `${types[0] ? (count / types[0][1]) * 100 : 0}%` }}
+                                    />
                                 </div>
-                            </div>
+                            </button>
+                        ))}
+                    </article>
 
-                            {/* Section Appareils */}
-                            <div>
-                                <div className="section-header">
-                                    <h2 className="section-title">État des Appareils</h2>
-                                </div>
-                                <div
-                                    className="device-card group bg-cyan-500/5 border-cyan-500/30 cursor-pointer"
-                                    onClick={() => navigate("/liste/device")}
-                                    style={{
-                                        '--card-glow': 'radial-gradient(circle at top right, rgba(6, 182, 212, 0.08), transparent 70%)',
-                                        '--card-border-hover': 'rgba(6, 182, 212, 0.5)',
-                                        '--card-shadow': 'rgba(6, 182, 212, 0.2)'
-                                    }}
-                                >
-                                    <div className="relative z-10">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <div className="p-3 bg-white/5 rounded-xl text-cyan-400 border border-cyan-500/20">
-                                                <Laptop className="w-6 h-6" />
-                                            </div>
-                                        </div>
-                                        <div className="text-4xl font-bold text-zinc-100 mb-1">{stats.total || 0}</div>
-                                        <div className="text-sm font-medium text-zinc-400 mb-4">Tous les appareils enregistrés</div>
-
-                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4 pt-4 border-t border-white/5">
-                                            {stats?.par_statut && Object.entries(stats.par_statut).map(([statut, nombre], idx) => {
-                                                const style = getStatusStyle(idx);
-                                                const Icon = style.icon;
-                                                return (
-                                                    <div
-                                                        key={idx}
-                                                        className={`bg-white/5 rounded-xl p-3 text-center border border-white/5 hover:bg-white/10 transition-colors`}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            navigate(`/liste/device?status=${statut}`);
-                                                        }}
-                                                    >
-                                                        <Icon className={`w-5 h-5 mx-auto mb-2 ${style.colorClass}`} />
-                                                        <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold mb-1 truncate px-1" title={statut}>
-                                                            {statut}
-                                                        </p>
-                                                        <p className="text-lg font-bold text-zinc-200">{nombre}</p>
-                                                    </div>
-                                                )
-                                            })}
-                                        </div>
-
-                                        {stats?.par_type && Object.keys(stats.par_type).length > 0 && (
-                                            <>
-                                                <div className="mt-6 mb-3 text-[10px] uppercase font-bold tracking-wider text-zinc-500">Par Type</div>
-                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                                    {Object.entries(stats.par_type).map(([nomType, nombre], idx) => {
-                                                        const style = getStatusStyle(idx + Object.keys(stats.par_statut || {}).length);
-                                                        return (
-                                                            <div
-                                                                key={idx}
-                                                                className={`bg-white/5 rounded-xl p-3 text-center border border-white/5 hover:bg-white/10 transition-colors`}
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    navigate(`/liste/device?type=${nomType}`);
-                                                                }}
-                                                            >
-                                                                <div className={`w-5 h-5 mx-auto mb-2 ${style.colorClass}`} />
-                                                                <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold mb-1 truncate px-1" title={nomType}>
-                                                                    {nomType}
-                                                                </p>
-                                                                <p className="text-lg font-bold text-zinc-200">{nombre}</p>
-                                                            </div>
-                                                        )
-                                                    })}
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Section Événements & Imprimantes */}
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                {/* Carte Événements */}
-                                <div
-                                    className="device-card group bg-red-500/5 border-red-500/30"
-                                    onClick={() => navigate("/liste/event")}
-                                    style={{
-                                        '--card-glow': 'radial-gradient(circle at top right, rgba(239, 68, 68, 0.08), transparent 70%)',
-                                        '--card-border-hover': 'rgba(239, 68, 68, 0.5)',
-                                        '--card-shadow': 'rgba(239, 68, 68, 0.2)'
-                                    }}
-                                >
-                                    <div className="relative z-10">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <div className="p-3 bg-white/5 rounded-xl text-red-400 border border-red-500/20">
-                                                <Bell className="w-6 h-6" />
-                                            </div>
-                                        </div>
-                                        <div className="text-4xl font-bold text-zinc-100 mb-1">{totalEvents}</div>
-                                        <div className="text-sm font-medium text-zinc-400 mb-4">Événements d'infrastructure</div>
-
-                                        <div className="grid grid-cols-4 gap-2 mt-4 pt-4 border-t border-white/5">
-                                            <div
-                                                className="bg-red-500/10 rounded-lg p-2 text-center border border-red-500/20 cursor-pointer hover:bg-red-500/20 transition-colors"
-                                                onClick={(e) => { e.stopPropagation(); navigate("/liste/event?type=CRASH_TYPE_KERNEL"); }}
-                                                title="Voir les crashs noyau"
-                                            >
-                                                <Cpu className="w-4 h-4 text-red-400 mx-auto mb-1" />
-                                                <p className="text-[9px] text-zinc-500 uppercase">Kernel</p>
-                                                <p className="text-sm font-bold text-zinc-200">{kernelEvents}</p>
-                                            </div>
-                                            <div
-                                                className="bg-amber-500/10 rounded-lg p-2 text-center border border-amber-500/20 cursor-pointer hover:bg-amber-500/20 transition-colors"
-                                                onClick={(e) => { e.stopPropagation(); navigate("/liste/event?type=CRASH_TYPE_EMBEDDED_CONTROLLER"); }}
-                                                title="Voir les crashs du contrôleur embarqué"
-                                            >
-                                                <Zap className="w-4 h-4 text-amber-400 mx-auto mb-1" />
-                                                <p className="text-[9px] text-zinc-500 uppercase">EC</p>
-                                                <p className="text-sm font-bold text-zinc-200">{ecEvents}</p>
-                                            </div>
-                                            <div
-                                                className="bg-purple-500/10 rounded-lg p-2 text-center border border-purple-500/20 cursor-pointer hover:bg-purple-500/20 transition-colors"
-                                                onClick={(e) => { e.stopPropagation(); navigate("/liste/event"); }}
-                                                title="Voir tous les événements"
-                                            >
-                                                <Monitor className="w-4 h-4 text-purple-400 mx-auto mb-1" />
-                                                <p className="text-[9px] text-zinc-500 uppercase">App/Web</p>
-                                                <p className="text-sm font-bold text-zinc-200">{appEvents}</p>
-                                            </div>
-                                            <div
-                                                className="bg-cyan-500/10 rounded-lg p-2 text-center border border-cyan-500/20 cursor-pointer hover:bg-cyan-500/20 transition-colors"
-                                                onClick={(e) => { e.stopPropagation(); navigate("/liste/event?type=UNKNOWN"); }}
-                                                title="Voir les autres événements"
-                                            >
-                                                <Bell className="w-4 h-4 text-cyan-400 mx-auto mb-1" />
-                                                <p className="text-[9px] text-zinc-500 uppercase">Autre</p>
-                                                <p className="text-sm font-bold text-zinc-200">{otherEvents}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                {/* Carte Alertes */}
-                                <div
-                                    className="device-card group bg-rose-500/5 border-rose-500/30"
-                                    onClick={() => navigate("/alerte/device")}
-                                    style={{
-                                        '--card-glow': 'radial-gradient(circle at top right, rgba(244, 63, 94, 0.08), transparent 70%)',
-                                        '--card-border-hover': 'rgba(244, 63, 94, 0.5)',
-                                        '--card-shadow': 'rgba(244, 63, 94, 0.2)'
-                                    }}
-                                >
-                                    <div className="relative z-10 flex flex-col h-full">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <div className="p-3 bg-white/5 rounded-xl text-rose-400 border border-rose-500/20">
-                                                <BellRing className="w-6 h-6" />
-                                            </div>
-                                        </div>
-                                        <div className="text-4xl font-bold text-zinc-100 mb-1">{totalAlertes}</div>
-                                        <div className="text-sm font-medium text-zinc-400 mb-4">Alertes détectées (total)</div>
-
-                                        <div className="grid grid-cols-2 gap-3 mt-auto pt-4 border-t border-white/5">
-                                            <div
-                                                className="bg-rose-500/10 rounded-lg p-3 text-center border border-rose-500/20 cursor-pointer hover:bg-rose-500/20 transition-colors"
-                                                onClick={(e) => { e.stopPropagation(); navigate("/alerte/device"); }}
-                                                title="Voir les alertes actives"
-                                            >
-                                                <p className="text-[9px] text-zinc-500 uppercase">Actives</p>
-                                                <p className="text-lg font-bold text-rose-300">{alertesActives}</p>
-                                            </div>
-                                            <div
-                                                className="bg-emerald-500/10 rounded-lg p-3 text-center border border-emerald-500/20 cursor-pointer hover:bg-emerald-500/20 transition-colors"
-                                                onClick={(e) => { e.stopPropagation(); navigate("/alerte/device/resolue"); }}
-                                                title="Voir les alertes résolues"
-                                            >
-                                                <p className="text-[9px] text-zinc-500 uppercase">Résolues</p>
-                                                <p className="text-lg font-bold text-emerald-300">{alertesResolues}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Carte Imprimantes */}
-                                <div
-                                    className="device-card group bg-amber-500/5 border-amber-500/30"
-                                    onClick={() => navigate("/imprimantes")}
-                                    style={{
-                                        '--card-glow': 'radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 70%)',
-                                        '--card-border-hover': 'rgba(245, 158, 11, 0.5)',
-                                        '--card-shadow': 'rgba(245, 158, 11, 0.2)'
-                                    }}
-                                >
-                                    <div className="relative z-10 flex flex-col h-full">
-                                        <div className="flex justify-between items-start mb-4">
-                                            <div className="p-3 bg-white/5 rounded-xl text-amber-400 border border-amber-500/20">
-                                                <Printer className="w-6 h-6" />
-                                            </div>
-                                        </div>
-                                        <div className="mt-auto">
-                                            <div className="text-4xl font-bold text-zinc-100 mb-1">{totalPrinters}</div>
-                                            <div className="text-sm font-medium text-zinc-400 mb-2">Imprimantes détectées</div>
-                                            <p className="text-[11px] text-zinc-500 leading-relaxed">
-                                                Visualisez et gérez l'ensemble des périphériques d'impression connectés au parc informatique.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-
-                            </div>
-
+                    {/* Alertes récentes */}
+                    <article className="dash-cell dash-cell--recent">
+                        <div className="dash-cell-head">
+                            <h2 className="dash-cell-title">Alertes récentes</h2>
+                            <button type="button" className="dash-link" onClick={() => navigate("/alerte/device")}>
+                                Voir toutes les alertes <ArrowRight size={12} />
+                            </button>
                         </div>
-                    )}
+
+                        {loading ? (
+                            <p className="dash-empty">Chargement des alertes…</p>
+                        ) : alertes.length === 0 ? (
+                            <p className="dash-empty">Aucune alerte récente.</p>
+                        ) : (
+                            <div className="dash-table">
+                                <div className="dash-tr dash-tr--head">
+                                    <span className="dash-th">Série</span>
+                                    <span className="dash-th">Type</span>
+                                    <span className="dash-th">Utilisateur</span>
+                                    <span className="dash-th">Date</span>
+                                    <span className="dash-th" style={{ textAlign: "right" }}>Ancienneté</span>
+                                </div>
+                                {alertes.slice(0, 5).map((a) => {
+                                    const chip = chipType(a.type);
+                                    return (
+                                        <div className="dash-tr" key={a.id}>
+                                            <span className="dash-serial">
+                                                <span>{a.serial_number || "—"}</span>
+                                                <button
+                                                    type="button"
+                                                    className="dash-copy"
+                                                    onClick={() => copy(a)}
+                                                    title="Copier le numéro de série"
+                                                    aria-label="Copier le numéro de série"
+                                                >
+                                                    {copied === a.id ? <Check size={13} /> : <Copy size={13} />}
+                                                </button>
+                                            </span>
+                                            <span>
+                                                <span className={chip.warm ? "dash-chip dash-chip--warm" : "dash-chip"}>
+                                                    {chip.label}
+                                                </span>
+                                            </span>
+                                            <span className="dash-user">{a.utilisateur_recent ?? "utilisateur inconnu"}</span>
+                                            <span className="dash-date">
+                                                {a.date ? new Date(a.date).toLocaleString("fr-FR", {
+                                                    day: "2-digit", month: "2-digit",
+                                                    hour: "2-digit", minute: "2-digit",
+                                                }) : "—"}
+                                            </span>
+                                            <span className="dash-ago">{ago(a.date)}</span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </article>
+                </div>
+            </div>
         </div>
     );
 }

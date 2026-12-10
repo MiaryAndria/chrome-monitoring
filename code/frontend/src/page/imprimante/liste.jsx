@@ -1,226 +1,327 @@
-import { useEffect, useState } from "react";
-import { Printer, Search, LayoutGrid, List } from "lucide-react";
-import GenericTable from "../../components/GenericTable";
-import PageLayout from "../../components/PageLayout";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, LayoutGrid, List, Printer, Search, Tag, } from "lucide-react";
 import EmptyState from "../../components/EmptyState";
-import Pagination from "../../components/Pagination";
-import PrinterListSkeleton from "../../components/skeletons/PrinterListSkeleton";
+import GenericTable from "../../components/GenericTable";
 import usePaginatedData from "../../hooks/usePaginatedData";
-import useDebounce from "../../hooks/useDebounce";
+import AnimatedNumber from "../../components/AnimatedNumber";
+import SelectClair from "../component/SelectClair";
 import DateHeureFilter from "../component/DateHeureFilter";
 import { getImprimantes, getVendors } from "../../fonction/imprimanteFonction";
-import StatutDropdown from "../component/StatutDropdown";
-import ImprimanteCard from "../component/component_imprimante";
-import '../../css/liste.css';
-import '../../css/filiale.css';
-import { useNavigate } from 'react-router-dom';
+import "../../css/events.css";
+import "../../css/imprimante.css";
+
+const NF = new Intl.NumberFormat("fr-FR");
 
 function ListeImprimante() {
-    const [search, setSearch] = useState("");
-    const debouncedSearch = useDebounce(search, 300);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(10);
-    const [showAll, setShowAll] = useState(false);
-    const [viewMode, setViewMode] = useState('grid');
-    const [dateDebut, setDateDebut] = useState('');
-    const [heureDebut, setHeureDebut] = useState('00:00');
-    const [dateFin, setDateFin] = useState('');
-    const [heureFin, setHeureFin] = useState('23:59');
-    const [datetimeFrom, setDatetimeFrom] = useState('');
-    const [datetimeTo, setDatetimeTo] = useState('');
-    const [vendors, setVendors] = useState([]);
-    const [vendor, setVendor] = useState("");
-    const [erreurFiltreDate, setErreurFiltreDate] = useState('');
-    const [reloadKey, setReloadKey] = useState(0);
     const navigate = useNavigate();
 
-    const filtresImprimante = {
-        recherche: debouncedSearch || undefined,
-        vendor: vendor || undefined,
-        datetime_from: datetimeFrom || undefined,
-        datetime_to: datetimeTo || undefined,
-        reload: reloadKey,
+    const [search, setSearch] = useState("");
+    const [vendor, setVendor] = useState("");
+    const [vendors, setVendors] = useState([]);
+    const [dateDebut, setDateDebut] = useState("");
+    const [heureDebut, setHeureDebut] = useState("00:00");
+    const [dateFin, setDateFin] = useState("");
+    const [heureFin, setHeureFin] = useState("23:59");
+    const [applique, setApplique] = useState({});
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [showAll, setShowAll] = useState(false);
+    const [viewMode, setViewMode] = useState("grid");
+    const [railOuvert, setRailOuvert] = useState(true);
+
+    const get_vendors = async () => {
+        try {
+            const data = await getVendors();
+            setVendors(data);
+        } catch (e) {
+            console.error(e);
+            setVendors([]);
+        }
     };
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        get_vendors();
+    }, []);
+
+    const filtres = useMemo(() => applique, [applique]);
 
     const { items: imprimantes, total, totalPages, loading, error } = usePaginatedData(
         getImprimantes,
-        showAll ? 1 : currentPage,
+        showAll ? 1 : page,
         showAll ? 10000 : pageSize,
-        filtresImprimante
+        filtres
     );
 
-    const imprimanteColumns = [
-        { header: "Fabricant", render: (imp) => <span className="font-bold text-zinc-100">{imp.vendor || '-'}</span> },
-        { header: "Modèle / Nom", accessor: "nom" },
-        { header: "VID", render: (imp) => <span className="font-mono text-zinc-400">{imp.vid || '-'}</span> },
-        { header: "PID", render: (imp) => <span className="font-mono text-zinc-400">{imp.pid || '-'}</span> },
-    ];
+    const erreur = error
+        ? (error?.response?.data?.error || error?.response?.data?.detail || "Impossible de charger les imprimantes.")
+        : "";
 
-    const chargerVendors = async () => {
-        const data = await getVendors();
-        setVendors(data);
-    };
-
-    const filtrerParDate = () => {
-        setErreurFiltreDate('');
-        if (!dateDebut && !dateFin) {
-            setDatetimeFrom('');
-            setDatetimeTo('');
-            setCurrentPage(1);
-            return;
+    const getVendorOptions = () => {
+        const options = [{ value: "", label: "Tous les fabricants" }];
+        for (const value of vendors) {
+            options.push({ value, label: value });
         }
-        setDatetimeFrom(dateDebut ? `${dateDebut}T${heureDebut || '00:00'}:00` : '');
-        setDatetimeTo(dateFin ? `${dateFin}T${heureFin || '23:59'}:59` : '');
-        setCurrentPage(1);
+        return options;
     };
 
-    const resetDate = () => {
-        setErreurFiltreDate('');
-        setDateDebut('');
-        setHeureDebut('00:00');
-        setDateFin('');
-        setHeureFin('23:59');
-        setDatetimeFrom('');
-        setDatetimeTo('');
-        setCurrentPage(1);
+    const vendorOptions = useMemo(() => getVendorOptions(), [vendors]);
+
+    const colonnes = useMemo(() => [
+        {
+            header: "Fabricant",
+            render: (imp) => <strong>{imp.vendor || "—"}</strong>,
+        },
+        {
+            header: "Modèle / Nom",
+            render: (imp) => imp.nom || "—",
+        },
+        {
+            header: "VID",
+            render: (imp) => <span className="imp-mono">{imp.vid || "—"}</span>,
+        },
+        {
+            header: "PID",
+            render: (imp) => <span className="imp-mono">{imp.pid || "—"}</span>,
+        },
+    ], []);
+
+    const appliquer = () => {
+        const from = dateDebut ? `${dateDebut}T${heureDebut || "00:00"}:00` : undefined;
+        const to = dateFin ? `${dateFin}T${heureFin || "23:59"}:59` : undefined;
+        setApplique({
+            recherche: search.trim() || undefined,
+            vendor: vendor || undefined,
+            datetime_from: from,
+            datetime_to: to,
+        });
+        setPage(1);
     };
 
-    useEffect(() => {
-        chargerVendors();
-    }, []);
-
-    useEffect(() => {
-        if (error) {
-            setErreurFiltreDate(error?.response?.data?.error || error?.response?.data?.detail || '');
-        }
-    }, [error]);
-
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [search, vendor, datetimeFrom, datetimeTo, debouncedSearch]);
-
-    const actualiser = () => {
-        setReloadKey((k) => k + 1);
+    const reinitialiser = () => {
+        setSearch("");
+        setVendor("");
+        setDateDebut("");
+        setHeureDebut("00:00");
+        setDateFin("");
+        setHeureFin("23:59");
+        setApplique({});
+        setPage(1);
     };
 
     return (
-        <PageLayout
-            title="Imprimantes"
-            subtitle="Périphériques d'impression détectés sur le parc"
-            titleIcon={Printer}
-            contentClassName="space-y-8"
-        >
-            {/* Recherche */}
-            <div className="glass-panel rounded-2xl p-5">
-                        <div className="flex flex-wrap items-center gap-4">
-                            <div className="relative max-w-md flex-1 min-w-[240px]">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                                <input type="text" placeholder="Rechercher par fabricant, nom, VID, PID..."
-                                    value={search} onChange={e => setSearch(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-amber-400/50 focus:ring-1 focus:ring-amber-400/20 transition-all" />
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider">Fabricant :</span>
-                                <StatutDropdown
-                                    listeStatuts={vendors.map(v => ({ nom: v }))}
-                                    statut={vendor}
-                                    setStatut={setVendor}
-                                    labelTous="Tous les fabricants"
+        <div className="ev">
+            <section className="ev-band">
+                <div className="ev-band-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+                    <div className="ev-band-cell">
+                        <span className="ev-band-label">Modèles d’imprimantes</span>
+                        <span className="ev-band-value">
+                            <AnimatedNumber value={total || 0} />
+                        </span>
+                    </div>
+                    <div className="ev-band-cell">
+                        <span className="ev-band-label">Fabricants détectés</span>
+                        <span className="ev-band-value">
+                            <AnimatedNumber value={vendors.length} />
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <div className="ev-surface">
+                <aside className={railOuvert ? "ev-rail" : "ev-rail is-collapsed"}>
+                    <div className="ev-rail-head">
+                        <span className="ev-rail-title">Filtres</span>
+                        <button
+                            type="button"
+                            className="ev-rail-toggle"
+                            onClick={() => setRailOuvert((ouvert) => !ouvert)}
+                            aria-label={railOuvert ? "Replier les filtres" : "Déplier les filtres"}
+                        >
+                            {railOuvert ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+                        </button>
+                    </div>
+
+                    {railOuvert ? (
+                        <div className="ev-rail-body">
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Search size={11} /> Recherche
+                                </span>
+                                <input
+                                    className="ev-input"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="fabricant, modèle, VID, PID"
                                 />
                             </div>
-                        </div>
 
-                        <div className="mt-4 pt-4 border-t border-white/5 space-y-3">
-                            <DateHeureFilter
-                                dateDebut={dateDebut}
-                                heureDebut={heureDebut}
-                                dateFin={dateFin}
-                                heureFin={heureFin}
-                                setDateDebut={setDateDebut}
-                                setHeureDebut={setHeureDebut}
-                                setDateFin={setDateFin}
-                                setHeureFin={setHeureFin}
-                                onFilter={filtrerParDate}
-                                onReset={resetDate}
-                            />
-                            {erreurFiltreDate && (
-                                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg">
-                                    {erreurFiltreDate}
-                                </p>
-                            )}
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico">
+                                    <Tag size={11} /> Fabricant
+                                </span>
+                                <SelectClair
+                                    value={vendor}
+                                    options={vendorOptions}
+                                    onChange={setVendor}
+                                    placeholder="Tous les fabricants"
+                                />
+                            </div>
+
+                            <div className="ev-datehide">
+                                <DateHeureFilter
+                                    dateDebut={dateDebut}
+                                    heureDebut={heureDebut}
+                                    dateFin={dateFin}
+                                    heureFin={heureFin}
+                                    setDateDebut={setDateDebut}
+                                    setHeureDebut={setHeureDebut}
+                                    setDateFin={setDateFin}
+                                    setHeureFin={setHeureFin}
+                                    onFilter={appliquer}
+                                    onReset={reinitialiser}
+                                />
+                            </div>
+
+                            {erreur ? <p className="ev-error">{erreur}</p> : null}
+
+                            <div className="ev-actions">
+                                <button type="button" className="ev-btn ev-btn--primary" onClick={appliquer}>
+                                    Filtrer
+                                </button>
+                                <button type="button" className="ev-btn ev-btn--ghost" onClick={reinitialiser}>
+                                    Réinitialiser
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                </aside>
+
+                <div className="ev-main">
+                    <div className="ev-toolbar">
+                        <span className="ev-label">{NF.format(total || 0)} modèle(s)</span>
+                        <div className="ev-toolbar-right">
+                            <label className="ev-pagesize">
+                                Par page
+                                <div className="ev-pagesize-dd">
+                                    <SelectClair
+                                        value={showAll ? "all" : pageSize}
+                                        options={[
+                                            { value: 5, label: "5" },
+                                            { value: 10, label: "10" },
+                                            { value: "all", label: "Tout" },
+                                        ]}
+                                        onChange={(valeur) => {
+                                            if (valeur === "all") {
+                                                setShowAll(true);
+                                                setPage(1);
+                                            } else {
+                                                setShowAll(false);
+                                                setPageSize(Number(valeur));
+                                                setPage(1);
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            </label>
+                            <div className="ev-seg">
+                                <button
+                                    type="button"
+                                    className={viewMode === "table" ? "ev-seg-btn is-active" : "ev-seg-btn"}
+                                    onClick={() => setViewMode("table")}
+                                    aria-label="Vue tableau"
+                                >
+                                    <List size={13} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className={viewMode === "grid" ? "ev-seg-btn is-active" : "ev-seg-btn"}
+                                    onClick={() => setViewMode("grid")}
+                                    aria-label="Vue grille"
+                                >
+                                    <LayoutGrid size={13} />
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Contenu */}
                     {loading && imprimantes.length === 0 ? (
-                        <PrinterListSkeleton viewMode={viewMode} />
-                    ) : error ? (
+                        <p className="imp-loading">Chargement des imprimantes…</p>
+                    ) : erreur ? (
                         <EmptyState icon={Printer} title="Impossible de charger les imprimantes." />
-                    ) : total === 0 ? (
+                    ) : viewMode === "table" ? (
+                        <GenericTable
+                            columns={colonnes}
+                            data={imprimantes}
+                            onRowClick={(imp) => navigate(`/imprimante/${imp.id}`)}
+                        />
+                    ) : (
+                        <div className="ev-grid imp-grid">
+                            {imprimantes.map((imp) => (
+                                <button
+                                    key={imp.id}
+                                    type="button"
+                                    className="ev-card imp-card"
+                                    onClick={() => navigate(`/imprimante/${imp.id}`)}
+                                >
+                                    <span className="imp-card-top">
+                                        <span className="imp-icon">
+                                            <Printer size={15} />
+                                        </span>
+                                        <span className="imp-title">
+                                            <strong className="imp-vendor">{imp.vendor || "Fabricant inconnu"}</strong>
+                                            <span className="imp-name">{imp.nom || "Modèle inconnu"}</span>
+                                        </span>
+                                    </span>
+                                    <span className="imp-ids">
+                                        <span className="imp-id">
+                                            <small>VID</small>
+                                            <strong>{imp.vid || "—"}</strong>
+                                        </span>
+                                        <span className="imp-id">
+                                            <small>PID</small>
+                                            <strong>{imp.pid || "—"}</strong>
+                                        </span>
+                                    </span>
+                                    <span className="ev-action imp-action">
+                                        Voir détail <ChevronRight size={13} />
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {!loading && !erreur && total === 0 ? (
                         <EmptyState
                             icon={Printer}
                             title="Aucune imprimante trouvée"
-                            subtitle={search || vendor ? "Modifiez vos filtres" : "Aucune donnée disponible"}
+                            subtitle="Modifiez la recherche ou les filtres."
                         />
-                    ) : (
-                        <>
-                            <div className="section-header flex justify-between items-center">
-                                <div>
-                                    <h2 className="section-title">Modèles détectés</h2>
-                                    <span className="section-count">
-                                        {total} modèle{total > 1 ? "s" : ""}{!showAll ? ` — Page ${currentPage}/${totalPages}` : ""}
-                                    </span>
-                                </div>
-                                <div className="flex bg-zinc-900 rounded-lg p-1 border border-white/10">
-                                    <button
-                                        onClick={() => setViewMode('grid')}
-                                        className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-cyan-500/20 text-cyan-400' : 'text-zinc-500 hover:text-zinc-300'}`}
-                                        title="Vue en grille"
-                                    >
-                                        <LayoutGrid className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                        onClick={() => setViewMode('table')}
-                                        className={`p-1.5 rounded-md transition-colors ${viewMode === 'table' ? 'bg-cyan-500/20 text-cyan-400' : 'text-zinc-500 hover:text-zinc-300'}`}
-                                        title="Vue en tableau"
-                                    >
-                                        <List className="w-4 h-4" />
-                                    </button>
-                                </div>
-                            </div>
+                    ) : null}
 
-                            {viewMode === 'table' ? (
-                                <GenericTable columns={imprimanteColumns} data={imprimantes} onRowClick={(imp) => navigate(`/imprimante/${imp.id}`)} />
-                            ) : (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                                    {imprimantes.map((imp, idx) => (
-                                        <ImprimanteCard key={imp.id ?? idx} imp={imp} onClick={() => navigate(`/imprimante/${imp.id}`)} />
-                                    ))}
-                                </div>
-                            )}
-
-                            <Pagination
-                                page={currentPage}
-                                pageSize={pageSize}
-                                totalPages={totalPages}
-                                total={total}
-                                loading={loading}
-                                showAll={showAll}
-                                onPageChange={setCurrentPage}
-                                onPageSizeChange={(size) => {
-                                    if (size === 'all') {
-                                        setShowAll(true);
-                                        setCurrentPage(1);
-                                    } else {
-                                        setShowAll(false);
-                                        setPageSize(size);
-                                        setCurrentPage(1);
-                                    }
-                                }}
-                            />
-                        </>
-                    )}
-            </PageLayout>
+                    <div className="ev-foot">
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={page <= 1 || showAll}
+                            onClick={() => setPage((valeur) => Math.max(1, valeur - 1))}
+                        >
+                            Précédent
+                        </button>
+                        <span>{page} / {totalPages || 1}</span>
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={page >= totalPages || showAll}
+                            onClick={() => setPage((valeur) => valeur + 1)}
+                        >
+                            Suivant
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     );
 }
 

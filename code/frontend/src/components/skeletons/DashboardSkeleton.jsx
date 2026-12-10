@@ -2,7 +2,7 @@ import Skeleton from "../Skeleton";
 
 function StatCardSkeleton() {
     return (
-        <div className="bg-white/5 rounded-xl p-4 border border-white/5">
+        <div className="bg-[var(--sfi-surface-2)] rounded-xl p-4 border border-[var(--sfi-line)]">
             <Skeleton className="w-8 h-8 mb-3" />
             <Skeleton className="h-3 w-2/3 mb-2" />
             <Skeleton className="h-6 w-1/2" />

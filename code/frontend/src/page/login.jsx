@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, User, KeyRound, ShieldCheck, Eye, EyeOff } from 'lucide-react';
-import MouseSpotlight from "../components/MouseSpotlight";
+import { Eye, EyeOff } from "lucide-react";
+import AuthBrand from "../components/AuthBrand";
 import { Login } from "../fonction/userFonction";
-import '../css/login.css';
+import "../css/login.css";
 
 function Connexion() {
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [nom, setNom] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -20,94 +20,111 @@ function Connexion() {
         setError('');
         try {
             setLoading(true);
-            await Login(nom.trim(), password);
+            await Login(email.trim(), password);
             navigate('/dashboard', { replace: true });
-        } catch (e) {
-            console.log(e);
-            setError(e.response?.data?.error || e.response?.data?.detail || "Erreur lors de la connexion.");
+        } catch (err) {
+            console.log(err);
+            setError(err.response?.data?.error ||err.response?.data?.detail ||
+                "Erreur lors de la connexion."
+            );
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="login-container" data-theme="dark">
-            <div className="cyber-grid"></div>
-            <MouseSpotlight />
+        <div className="login-page">
+            <div className="login-shell">
 
-            <div className="login-card">
-                <div className="flex flex-col items-center mb-8">
-                    <div className="p-3 bg-cyan-500/10 rounded-2xl border border-cyan-500/30 mb-3">
-                        <Activity className="w-8 h-8 text-cyan-400" />
-                    </div>
-                    <h1 className="text-2xl font-bold tracking-wider text-zinc-100">GT</h1>
-                    <p className="text-xs text-zinc-400 mt-1 flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> System Access & Security
-                    </p>
-                </div>
+                {/* ---------------- panneau de marque ---------------- */}
+                <AuthBrand subtitle="Accédez à votre espace de supervision et suivez vos Chromebooks en temps réel." />
 
-                <form onSubmit={login} className="space-y-5">
-                    <div>
-                        <label className="block text-xs font-medium text-zinc-400 mb-1.5">Identifiant</label>
-                        <div className="relative flex items-center">
-                            <User className="w-4 h-4 absolute left-3.5 text-zinc-500 z-10 pointer-events-none" />
-                            <input
-                                type="text"
-                                className="login-input"
-                                value={nom}
-                                onChange={(e) => { setNom(e.target.value); setError(''); }}
-                                placeholder="utilisateur@gmail.com"
-                                autoComplete="username"
-                            />
+                {/* ---------------- formulaire ---------------- */}
+                <section className="login-panel">
+                    <div className="login-content">
+                        <div className="login-head">
+                            <h1>Se connecter</h1>
                         </div>
-                    </div>
 
-                    <div>
-                        <label className="block text-xs font-medium text-zinc-400 mb-1.5">Mot de passe</label>
-                        <div className="relative flex items-center">
-                            <KeyRound className="w-4 h-4 absolute left-3.5 text-zinc-500 z-10 pointer-events-none" />
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                className="login-input"
-                                style={{ paddingRight: '2.75rem' }}
-                                value={password}
-                                onChange={(e) => { setPassword(e.target.value); setError(''); }}
-                                placeholder="Saisissez votre mot de passe"
-                                autoComplete="current-password"
-                            />
+                        <form className="login-form" onSubmit={login} noValidate>
+                            <div className="login-field">
+                                <label htmlFor="login-email">E-mail</label>
+                                <input
+                                    id="login-email"
+                                    name="email"
+                                    type="email"
+                                    inputMode="email"
+                                    autoComplete="username"
+                                    placeholder="adresse@email.com"
+                                    value={email}
+                                    onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                                    aria-invalid={error ? 'true' : undefined}
+                                    required
+                                />
+                            </div>
+
+                            <div className="login-field">
+                                <label htmlFor="login-password">Mot de passe</label>
+                                <div className="login-input-wrap">
+                                    <input
+                                        id="login-password"
+                                        name="password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="current-password"
+                                        placeholder="Saisissez votre mot de passe"
+                                        value={password}
+                                        onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                                        aria-invalid={error ? 'true' : undefined}
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="login-eye"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                        aria-pressed={showPassword}
+                                        title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                    >
+                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {error && (
+                                <div className="login-alert" role="alert">
+                                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                        <circle cx="10" cy="10" r="8.25" stroke="currentColor" strokeWidth="1.6" />
+                                        <path d="M10 5.8v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                                        <circle cx="10" cy="14.1" r="1.05" fill="currentColor" />
+                                    </svg>
+                                    <span>{error}</span>
+                                </div>
+                            )}
+
+                            <button type="submit" className="login-submit" disabled={loading}>
+                                {loading ? (
+                                    <>
+                                        <span className="login-spinner" aria-hidden="true" />
+                                        Connexion en cours…
+                                    </>
+                                ) : (
+                                    'Se connecter'
+                                )}
+                            </button>
+                        </form>
+
+                        <footer className="login-foot">
+                            <p>Si vous n&apos;avez pas encore de compte, cliquez ici pour créer.</p>
                             <button
                                 type="button"
-                                onClick={() => setShowPassword((prev) => !prev)}
-                                className="absolute right-3.5 z-10 text-zinc-500 hover:text-cyan-400 transition-colors cursor-pointer"
-                                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                                title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                                className="login-register"
+                                onClick={() => navigate('/register')}
                             >
-                                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                S&apos;inscrire
                             </button>
-                        </div>
+                        </footer>
                     </div>
-
-                    {error && (
-                        <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg text-center">
-                            {error}
-                        </div>
-                    )}
-
-                    <button type="submit" className="login-button mt-3" disabled={loading}>
-                        {loading ? 'Connexion en cours…' : 'Se connecter'}
-                    </button>
-                </form>
-
-                <p className="text-xs text-zinc-400 text-center mt-6">
-                    Pas encore de compte ?{' '}
-                    <button
-                        type="button"
-                        onClick={() => navigate('/register')}
-                        className="text-cyan-400 hover:text-cyan-300 font-medium cursor-pointer"
-                    >
-                        Créer un compte
-                    </button>
-                </p>
+                </section>
             </div>
         </div>
     );

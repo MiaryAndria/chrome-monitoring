@@ -2,14 +2,66 @@ import { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
     Activity, Building2, Laptop, Printer, Bell, BarChart3,
-    Settings, ChevronDown, RotateCcw, LogOut, Gauge, Tags, Copy, Check, Users, User, Download, X, FileSpreadsheet, KeyRound
+    ChevronDown, LogOut, Copy, Check, Users, User, X,
+    FileSpreadsheet, KeyRound, List, Columns2, GitCompareArrows,
+    ArrowRight, BellRing, Inbox, LayoutDashboard
 } from 'lucide-react';
-import { resetData } from '../fonction/importResetFonction';
 import { Logout, GetMe } from "../fonction/userFonction";
 import { getNombreAlerteNouvelle, getNouvellesAlertes } from '../fonction/alerteFonction';
 import { exporterAppareilsExcel, exporterFilialesExcel, exporterImprimantesExcel } from '../fonction/exportFonction';
-import { copyToClipboard } from '../fonction/utils/util';
+import { copyToClipboard, formatDate } from '../fonction/utils/util';
 
+
+/** Date courte et lisible pour la liste d'alertes (ex. « 08/12/2026 19:45 »). */
+function formatAlerteDate(valeur) {
+    return formatDate(valeur) || '—';
+}
+
+/** Convertit un compteur renvoyé par l'API en nombre exploitable (ou null). */
+function lireNombre(valeur) {
+    if (valeur === null || valeur === undefined || valeur === '') return null;
+    const n = Number(valeur);
+    return Number.isFinite(n) ? n : null;
+}
+
+/** Menu déroulant générique de la barre de navigation. */
+function NavDropdown({ label, triggerIcon: TriggerIcon, active, open, onToggle, onClose, items, className = '' }) {
+    return (
+        <div className={`relative nav-dropdown ${className}`.trim()}>
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={open}
+                aria-haspopup="true"
+                className={`topnav-link${active ? ' topnav-link-active' : ''}${open ? ' is-open' : ''}`}
+            >
+                <TriggerIcon className="w-4 h-4" />
+                <span>{label}</span>
+                <ChevronDown className="w-3 h-3 nav-dd-chevron" />
+            </button>
+
+            {open && (
+                <div className="config-dropdown nav-dd">
+                    {items.map((item) => {
+                        const ItemIcon = item.icon;
+                        return (
+                            <NavLink
+                                key={item.path}
+                                to={item.path}
+                                end={item.end}
+                                onClick={onClose}
+                                className={({ isActive }) => `config-dropdown-item${isActive ? ' is-active' : ''}`}
+                            >
+                                {ItemIcon ? <ItemIcon className="nav-dd-icon" /> : null}
+                                <span>{item.label}</span>
+                            </NavLink>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
 
 export default function Navbar() {
     const navigate = useNavigate();
@@ -158,10 +210,20 @@ export default function Navbar() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    // Fermer les menus au clavier (Échap)
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') setOpenMenu(null);
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
     useEffect(() => {
         const charger = async () => {
             const d = await getNombreAlerteNouvelle();
-            setAlerteCount(d?.nombre ?? 0);
+            const nombre = lireNombre(d?.nombre);
+            if (nombre !== null) setAlerteCount(nombre);
         };
         charger();
         const timer = setInterval(charger, 60000);   // toutes les 60 s
@@ -174,7 +236,7 @@ export default function Navbar() {
                 const u = await GetMe();
                 setMe(u);
                 setIsAdmin(u?.id_role === 1);
-            } catch (e) {
+            } catch {
                 setMe(null);
                 setIsAdmin(false);
             }
@@ -203,36 +265,19 @@ export default function Navbar() {
         navigate("/login", { replace: true });
     };
 
-    const resetAll = async () => {
-        if (!window.confirm("Êtes-vous sûr de vouloir réinitialiser toutes les données ?")) return;
-        try {
-            setLoading(true);
-            setMessage("Réinitialisation des données en cours...");
-            setProgressStep("Suppression des données…");
-            demarrerProgression();
-            await resetData();
-            arreterProgression();
-            setProgress(100);
-            setProgressStep("Terminé");
-            await new Promise((r) => setTimeout(r, 450));
-            window.location.reload();
-        } catch (e) {
-            console.log(e);
-        } finally {
-            arreterProgression();
-            setLoading(false);
-            setProgress(0);
-            setProgressStep("");
-            setMessage("");
-        }
-    };
-
     const basculerAlertes = async () => {
         const ouvert = openMenu !== 'alerte';
         setOpenMenu(ouvert ? 'alerte' : null);
-        if (ouvert) {
-            setAlertes(await getNouvellesAlertes());
-        }
+        if (!ouvert) return;
+
+        // On rafraîchit à la fois la liste et le compteur à l'ouverture.
+        const [liste, nombre] = await Promise.all([
+            getNouvellesAlertes(),
+            getNombreAlerteNouvelle(),
+        ]);
+        setAlertes(Array.isArray(liste) ? liste : []);
+        const nombreAlertes = lireNombre(nombre?.nombre);
+        if (nombreAlertes !== null) setAlerteCount(nombreAlertes);
     };
 
     const handleCopySN = async (id,serialNumber) => {
@@ -260,47 +305,28 @@ export default function Navbar() {
         { path: '/imprimantes', label: 'Imprimantes', icon: Printer },
     ];
 
-    const configItems = [
-        { path: '/liste/configuration', label: 'Liste configuration' },
-        { path: '/creer/configuration', label: 'Créer configuration' },
-        { path: '/liste/configuration/archive', label: 'Archive configuration' },
-    ];
-
     const compareItems = [
-        { path: '/comparaison/liste', label: 'Liste comparaison' },
-        { path: '/comparaison/single', label: 'Simple comparaison' },
-        { path: '/comparaison/double', label: 'Comparaison double' },
+        { path: '/comparaison/liste', label: 'Liste comparaison', icon: List, end: true },
+        { path: '/comparaison/single', label: 'Simple comparaison', icon: GitCompareArrows },
+        { path: '/comparaison/double', label: 'Comparaison double', icon: Columns2 },
     ];
 
-    const seuilItems = [
-        { path: '/liste/seuil', label: 'Liste seuil' },
-        { path: '/creer/seuil', label: 'Créer seuil' },
-        { path: '/liste/seuil/archive', label: 'Archive seuil' },
-    ]
-
-    const statusItems = [
-        { path: '/liste/statut', label: 'Liste des statuts' },
-    ]
-
-
-    const configPaths = ['/liste/configuration', '/creer/configuration', '/liste/configuration/archive'];
     const comparePaths = ['/comparaison/liste', '/comparaison/single', '/comparaison/double'];
     const devicePaths = ['/liste/device', '/imprimantes'];
-    const seuilPaths = ['/liste/seuil', '/creer/seuil', '/liste/seuil/archive'];
-    const statusPaths = ['/liste/statut', '/update/statut'];
     const compareActive = comparePaths.some((c) => location.pathname.startsWith(c))
-    const configActive = configPaths.some((p) => location.pathname.startsWith(p));
-    const statusActive = statusPaths.some((sa) => location.pathname.startsWith(sa));
     const deviceActive = devicePaths.some((d) => location.pathname.startsWith(d));
-    const seuilActive = seuilPaths.some((s) => location.pathname.startsWith(s));
     const entrepriseActive = location.pathname.startsWith('/filiale') || location.pathname.startsWith('/entreprise');
+
+    const nomUtilisateur = me?.nom || me?.email || 'Utilisateur';
+    const initialeUtilisateur = nomUtilisateur.trim().charAt(0).toUpperCase() || 'U';
+    const alerteCountAffiche = alerteCount > 99 ? '99+' : alerteCount;
 
     return (
         <>
             <div className="header-container glass-panel">
                 <button onClick={() => navigate('/dashboard')} className="brand-button" title="Accueil">
                     <span className="brand-logo">
-                        <Activity className="w-5 h-5 text-cyan-400 animate-pulse" />
+                        <Activity className="w-5 h-5 text-[var(--sfi-teal-700)] animate-pulse" />
                     </span>
                     <span className="brand-title">GT</span>
                 </button>
@@ -321,315 +347,193 @@ export default function Navbar() {
                     })}
 
                     {/* Dropdown Entreprise */}
-                    <div className="relative nav-dropdown">
-                        <button
-                            onClick={() => toggleMenu('entreprise')}
-                            className={`topnav-link ${entrepriseActive ? 'topnav-link-active' : ''}`}
-                        >
-                            <Building2 className="w-4 h-4" />
-                            <span>Entreprise</span>
-                            <ChevronDown className="w-3 h-3" />
-                        </button>
-                        {openMenu === 'entreprise' && (
-                            <div className="config-dropdown">
-                                {entrepriseItems.map((item) => {
-                                    return (
-                                        <NavLink
-                                            key={item.path}
-                                            to={item.path}
-                                            onClick={() => setOpenMenu(null)}
-                                            className="config-dropdown-item"
-                                        >
-                                            {item.label}
-                                        </NavLink>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
+                    <NavDropdown
+                        label="Entreprise"
+                        triggerIcon={Building2}
+                        active={entrepriseActive}
+                        open={openMenu === 'entreprise'}
+                        onToggle={() => toggleMenu('entreprise')}
+                        onClose={() => setOpenMenu(null)}
+                        items={entrepriseItems}
+                    />
 
                     {/* Dropdown Matériel */}
-                    <div className="relative nav-dropdown">
-                        <button
-                            onClick={() => toggleMenu('device')}
-                            className={`topnav-link ${deviceActive ? 'topnav-link-active' : ''}`}
-                        >
-                            <Laptop className="w-4 h-4" />
-                            <span>Matériel</span>
-                            <ChevronDown className="w-3 h-3" />
-                        </button>
-                        {openMenu === 'device' && (
-                            <div className="config-dropdown">
-                                {deviceItems.map((item) => {
-                                    return (
-                                        <NavLink
-                                            key={item.path}
-                                            to={item.path}
-                                            onClick={() => setOpenMenu(null)}
-                                            className="config-dropdown-item"
-                                        >
-                                            <div className="w-4 h-4" />
-                                            {item.label}
-                                        </NavLink>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Dropdown Configuration (admin uniquement) */}
-                    {isAdmin && (
-                        <div className="relative nav-dropdown">
-                            <button
-                                onClick={() => toggleMenu('config')}
-                                className={`topnav-link ${configActive ? 'topnav-link-active' : ''}`}
-                            >
-                                <Settings className="w-4 h-4" />
-                                <span>Configuration</span>
-                                <ChevronDown className="w-3 h-3" />
-                            </button>
-                            {openMenu === 'config' && (
-                                <div className="config-dropdown">
-                                    {configItems.map((item) => (
-                                        <NavLink
-                                            key={item.path}
-                                            to={item.path}
-                                            onClick={() => setOpenMenu(null)}
-                                            className="config-dropdown-item"
-                                        >
-                                            {item.label}
-                                        </NavLink>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Dropdown Seuil (admin uniquement) */}
-                    {isAdmin && (
-                        <div className="relative nav-dropdown">
-                            <button
-                                onClick={() => toggleMenu('seuil')}
-                                className={`topnav-link ${seuilActive ? 'topnav-link-active' : ''}`}
-                            >
-                                <Gauge className="w-4 h-4" />
-                                <span>Seuil</span>
-                                <ChevronDown className="w-3 h-3" />
-                            </button>
-                            {openMenu === 'seuil' && (
-                                <div className="config-dropdown">
-                                    {seuilItems.map((item) => (
-                                        <NavLink
-                                            key={item.path}
-                                            to={item.path}
-                                            onClick={() => setOpenMenu(null)}
-                                            className="config-dropdown-item"
-                                        >
-                                            {item.label}
-                                        </NavLink>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Dropdown Statut (admin uniquement) */}
-                    {isAdmin && (
-                        <div className="relative nav-dropdown">
-                            <button
-                                onClick={() => toggleMenu('statut')}
-                                className={`topnav-link ${statusActive ? 'topnav-link-active' : ''}`}
-                            >
-                                <Tags className="w-4 h-4" />
-                                <span>Statut</span>
-                                <ChevronDown className="w-3 h-3" />
-                            </button>
-                            {openMenu === 'statut' && (
-                                <div className="config-dropdown">
-                                    {statusItems.map((item) => (
-                                        <NavLink
-                                            key={item.path}
-                                            to={item.path}
-                                            onClick={() => setOpenMenu(null)}
-                                            className="config-dropdown-item"
-                                        >
-                                            {item.label}
-                                        </NavLink>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    <NavDropdown
+                        label="Matériel"
+                        triggerIcon={Laptop}
+                        active={deviceActive}
+                        open={openMenu === 'device'}
+                        onToggle={() => toggleMenu('device')}
+                        onClose={() => setOpenMenu(null)}
+                        items={deviceItems}
+                    />
 
                     {/* Dropdown Comparaison */}
-                    <div className="relative nav-dropdown">
-                        <button
-                            onClick={() => toggleMenu('compare')}
-                            className={`topnav-link ${compareActive ? 'topnav-link-active' : ''}`}
-                        >
-                            <BarChart3 className="w-4 h-4" />
-                            <span>Comparaison</span>
-                            <ChevronDown className="w-3 h-3" />
-                        </button>
-                        {openMenu === 'compare' && (
-                            <div className="config-dropdown">
-                                {compareItems.map((item) => (
-                                    <NavLink
-                                        key={item.path}
-                                        to={item.path}
-                                        onClick={() => setOpenMenu(null)}
-                                        className="config-dropdown-item"
-                                    >
-                                        {item.label}
-                                    </NavLink>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                    <NavDropdown
+                        label="Comparaison"
+                        triggerIcon={BarChart3}
+                        active={compareActive}
+                        open={openMenu === 'compare'}
+                        onToggle={() => toggleMenu('compare')}
+                        onClose={() => setOpenMenu(null)}
+                        items={compareItems}
+                    />
                 </nav>
 
-                <div className="relative nav-dropdown">
-                    <button onClick={basculerAlertes} className="topnav-link relative" title="Alertes">
+                <div className="relative nav-dropdown nav-dropdown--icon">
+                    <button
+                        type="button"
+                        onClick={basculerAlertes}
+                        className={`topnav-link nav-bell${openMenu === 'alerte' ? ' is-open' : ''}`}
+                        title="Alertes"
+                        aria-label={alerteCount > 0 ? `Alertes : ${alerteCount} nouvelle${alerteCount > 1 ? 's' : ''}` : 'Alertes'}
+                        aria-expanded={openMenu === 'alerte'}
+                        aria-haspopup="true"
+                    >
                         <Bell className="w-4 h-4" />
                         {alerteCount > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                                {alerteCount}
-                            </span>
+                            <span className="nav-bell-badge" aria-hidden="true">{alerteCountAffiche}</span>
                         )}
                     </button>
 
                     {openMenu === 'alerte' && (
                         <div className="config-dropdown alerte-dropdown">
+                            <div className="alerte-head">
+                                <span className="alerte-head-icon">
+                                    <BellRing className="w-4 h-4" />
+                                </span>
+                                <div className="alerte-head-text">
+                                    <span className="alerte-head-title">Alertes</span>
+                                    <span className="alerte-head-sub">
+                                        {alerteCount > 0
+                                            ? `${alerteCount} nouvelle${alerteCount > 1 ? 's' : ''} alerte${alerteCount > 1 ? 's' : ''}`
+                                            : 'Aucune nouvelle alerte'}
+                                    </span>
+                                </div>
+                                {alerteCount > 0 && (
+                                    <span className="alerte-head-count">{alerteCountAffiche}</span>
+                                )}
+                            </div>
+
                             <div className="alerte-list">
                                 {alertes.length === 0 ? (
-                                    <div className="alerte-empty">Aucune alerte</div>
+                                    <div className="alerte-empty">
+                                        <span className="alerte-empty-icon">
+                                            <Inbox className="w-4 h-4" />
+                                        </span>
+                                        <strong>Aucune alerte active</strong>
+                                        <span>Tout est sous contrôle.</span>
+                                    </div>
                                 ) : (
                                     alertes.map((a) => (
                                         <div key={a.id} className="alerte-item">
-                                            <div className="alerte-item-top">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="text-zinc-300 font-mono">{a.serial_number}</span>
-                                                    <button
-                                                        onClick={() => handleCopySN(a.id,a.serial_number)}
-                                                        className="text-zinc-500 hover:text-cyan-400 transition-colors p-0.5 cursor-pointer"
-                                                        title="Copier le numéro de série"
-                                                    >
-                                                        {copiedSN === a.id ? (
-                                                            <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                                        ) : (
-                                                            <Copy className="w-3.5 h-3.5" />
-                                                        )}
-                                                    </button>
+                                            <span className="alerte-dot" aria-hidden="true" />
+                                            <div className="alerte-body">
+                                                <div className="alerte-item-top">
+                                                    <span className="alerte-serial" title={a.serial_number || 'Numéro de série inconnu'}>
+                                                        {a.serial_number || 'N/A'}
+                                                    </span>
+                                                    <span className="alerte-type">
+                                                        {a.type ? a.type.replace('ALERTE_', '') : 'ALERTE'}
+                                                    </span>
                                                 </div>
-                                                <span className="alerte-type">{a.type?.replace('ALERTE_', '')}</span>
+                                                <div className="alerte-meta">
+                                                    <span className="alerte-user" title={a.utilisateur_recent || 'utilisateur inconnu'}>
+                                                        {a.utilisateur_recent || 'utilisateur inconnu'}
+                                                    </span>
+                                                    <span className="alerte-sep" aria-hidden="true">·</span>
+                                                    <span className="alerte-time">{formatAlerteDate(a.date)}</span>
+                                                </div>
                                             </div>
-                                            <div className="alerte-meta">
-                                                {a.utilisateur_recent ?? 'utilisateur inconnu'} · {new Date(a.date).toLocaleString('fr-FR')}
-                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopySN(a.id, a.serial_number)}
+                                                disabled={!a.serial_number}
+                                                className={`alerte-copy${copiedSN === a.id ? ' is-copied' : ''}`}
+                                                title="Copier le numéro de série"
+                                                aria-label="Copier le numéro de série"
+                                            >
+                                                {copiedSN === a.id
+                                                    ? <Check className="w-3.5 h-3.5" />
+                                                    : <Copy className="w-3.5 h-3.5" />}
+                                            </button>
                                         </div>
                                     ))
                                 )}
                             </div>
-                            <button className="alerte-footer" onClick={voirTout}>
+
+                            <button type="button" className="alerte-footer" onClick={voirTout}>
                                 Voir toutes les alertes
+                                <ArrowRight className="w-3 h-3" />
                             </button>
                         </div>
                     )}
                 </div>
 
                 <div className="flex items-center gap-3">
-                    {/* <button
-                        onClick={toggleTheme}
-                        title="Basculer le thème"
-                        className={`relative w-12 h-6 rounded border border-zinc-900 overflow-hidden shadow-[0_2px_5px_rgba(0,0,0,0.5)] flex items-center cursor-pointer ${isLightMode ? 'bg-zinc-300' : 'bg-zinc-800'}`}
-                    >
-                        <div className={`flex-1 h-full flex items-center justify-start pl-1.5 transition-colors ${isLightMode ? 'bg-zinc-200' : 'bg-zinc-700/50'}`}>
-                            <span className={`text-[8px] font-black ${isLightMode ? 'text-zinc-600' : 'text-zinc-500'}`}>ON</span>
-                        </div>
-                        <div className={`flex-1 h-full flex items-center justify-end pr-1 transition-colors ${!isLightMode ? 'bg-zinc-900' : 'bg-zinc-300'}`}>
-                            <span className={`text-[8px] font-black ${!isLightMode ? 'text-red-500/80' : 'text-zinc-500/50'}`}>OFF</span>
-                        </div>
-                        <div
-                            className={`absolute top-0 bottom-0 w-[55%] transition-transform duration-200 ease-in-out border-l border-r border-black/10 ${isLightMode
-                                ? 'translate-x-0 bg-gradient-to-r from-white to-zinc-200 shadow-[2px_0_3px_rgba(0,0,0,0.2)]'
-                                : 'translate-x-[82%] bg-gradient-to-r from-zinc-600 to-zinc-800 shadow-[-2px_0_3px_rgba(0,0,0,0.4)]'
-                                }`}
-                        />
-                    </button> */}
-
-                    <div className="relative nav-dropdown">
-                        <button onClick={() => toggleMenu('user')} className="topnav-link" title="Mon compte">
+                    <div className="relative nav-dropdown nav-dropdown--icon">
+                        <button
+                            type="button"
+                            onClick={() => toggleMenu('user')}
+                            className={`topnav-link nav-icon-btn${openMenu === 'user' ? ' is-open' : ''}`}
+                            title="Mon compte"
+                            aria-label="Mon compte"
+                            aria-expanded={openMenu === 'user'}
+                            aria-haspopup="true"
+                        >
                             <User className="w-4 h-4" />
                         </button>
 
                         {openMenu === 'user' && (
-                            <div className="config-dropdown" style={{ right: 0, left: 'auto', minWidth: '240px' }}>
-                                <div className="config-dropdown-item" style={{ cursor: 'default', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
-                                    <span className="text-sm font-bold text-zinc-100">{me?.nom || me?.email || 'Utilisateur'}</span>
-                                    <span className="text-xs text-zinc-400">{me?.email}</span>
-                                    <span className="text-[10px] text-zinc-500">{new Date().toLocaleDateString('fr-FR')}</span>
+                            <div className="config-dropdown nav-dd nav-dd--user">
+                                <div className="nav-dd-profile">
+                                    <span className="nav-dd-avatar">{initialeUtilisateur}</span>
+                                    <div className="nav-dd-profile-text">
+                                        <span className="nav-dd-name">{nomUtilisateur}</span>
+                                        {me?.email && <span className="nav-dd-mail">{me.email}</span>}
+                                    </div>
                                 </div>
 
-                                <div className="config-dropdown-divider" />
                                 <button
+                                    type="button"
                                     onClick={() => { setOpenMenu(null); toggleModal(); }}
                                     disabled={loading}
                                     className="config-dropdown-item"
-                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '0.5rem', width: '100%', textAlign: 'left' }}
                                 >
-                                    <FileSpreadsheet className="w-4 h-4" />
+                                    <FileSpreadsheet className="nav-dd-icon" />
                                     <span>Exporter des données</span>
                                 </button>
 
                                 <button
-                                    onClick={() => { setOpenMenu(null); navigate('/liste/synchronisation'); }}
-                                    className="config-dropdown-item"
-                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '0.5rem', width: '100%', textAlign: 'left' }}
-                                >
-                                    <Activity className="w-4 h-4" />
-                                    <span>Voir les synchronisations</span>
-                                </button>
-
-                                <div className="config-dropdown-divider" />
-                                <button
+                                    type="button"
                                     onClick={() => { setOpenMenu(null); navigate('/profil/update'); }}
                                     disabled={loading}
                                     className="config-dropdown-item"
-                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '0.5rem', width: '100%', textAlign: 'left' }}
                                 >
-                                    <KeyRound className="w-4 h-4" />
-                                    <span>Modifier compte </span>
+                                    <KeyRound className="nav-dd-icon" />
+                                    <span>Modifier compte</span>
                                 </button>
 
-                                {isAdmin && (
-                                    <>
-                                        <div className="config-dropdown-divider" />
-                                        <NavLink
-                                            to="/liste/utilisateur"
-                                            onClick={() => setOpenMenu(null)}
-                                            className="config-dropdown-item"
-                                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '0.5rem', width: '100%', textAlign: 'left' }}
-                                        >
-                                            <Users className="w-4 h-4" />
-                                            <span>Liste utilisateur</span>
-                                        </NavLink>
-
-                                        <div className="config-dropdown-divider" />
+                                <div className="nav-dd-footer-actions">
+                                    {isAdmin && (
                                         <button
-                                            onClick={() => { setOpenMenu(null); resetAll(); }}
-                                            disabled={loading}
-                                            className="config-dropdown-item config-dropdown-danger"
+                                            type="button"
+                                            onClick={() => { setOpenMenu(null); navigate('/backoffice'); }}
+                                            className="config-dropdown-item nav-dd-backoffice"
                                         >
-                                            <RotateCcw className="w-4 h-4" />
-                                            Réinitialiser données
+                                            <LayoutDashboard className="nav-dd-icon" />
+                                            <span>Accéder backoffice</span>
                                         </button>
-                                    </>
-                                )}
-
-                                <div className="config-dropdown-divider" />
-                                <button onClick={handleLogout} className="config-dropdown-item config-dropdown-danger">
-                                    <LogOut className="w-4 h-4" /> Déconnexion
-                                </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        className="config-dropdown-item config-dropdown-danger"
+                                    >
+                                        <LogOut className="nav-dd-icon" />
+                                        <span>Déconnexion</span>
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -637,70 +541,55 @@ export default function Navbar() {
             </div>
 
             {modalChoix && (
-                <div className="modal-overlay" onClick={toggleModal}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <div className="modal-header-left">
-                                <div className="modal-icon">
-                                    <Download className="w-5 h-5" />
-                                </div>
-                                <div>
-                                    <div className="modal-title">Exporter des données</div>
-                                    <div className="modal-subtitle">Choisissez les listes à exporter</div>
-                                </div>
-                            </div>
-                            <button type="button" className="modal-close-btn" onClick={toggleModal} aria-label="Fermer">
-                                <X className="w-4 h-4" />
+                <div className="ex-overlay" onClick={toggleModal}>
+                    <div className="ex-modal" onClick={(e) => e.stopPropagation()}>
+                        <header className="ex-head">
+                            <h2>Liste choix exportation</h2>
+                            <button type="button" className="ex-close" onClick={toggleModal} aria-label="Fermer">
+                                <X size={14} />
                             </button>
-                        </div>
+                        </header>
 
-                        <div className="p-5 space-y-3">
+                        <div className="ex-body">
                             {choixExport.map((c) => (
-                                <label key={c.id} className="flex items-center gap-3 cursor-pointer text-sm text-zinc-300">
+                                <label key={c.id} className="ex-row">
                                     <input
                                         type="checkbox"
+                                        className="ex-check"
                                         checked={idsSelectionnes.includes(c.id)}
                                         onChange={() => handleCheckboxChange(c.id)}
                                     />
-                                    {c.label}
+                                    <span>{c.label}</span>
                                 </label>
                             ))}
                         </div>
 
-                        <div className="modal-footer">
-                            <button type="button" className="modal-close-action-btn" onClick={toggleModal}>
+                        <footer className="ex-foot">
+                            <button type="button" className="ev-btn ev-btn--ghost" onClick={toggleModal}>
                                 Annuler
                             </button>
                             <button
                                 type="button"
+                                className="ev-btn ev-btn--primary"
                                 onClick={() => exporter(idsSelectionnes)}
                                 disabled={idsSelectionnes.length === 0}
-                                className="px-3 py-1.5 text-xs rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 disabled:opacity-40"
                             >
                                 Exporter
                             </button>
-                        </div>
+                        </footer>
                     </div>
                 </div>
             )}
 
             {loading && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center z-50 animate-fadeIn">
-                    <div className="p-8 bg-zinc-900/90 border border-cyan-500/40 rounded-2xl shadow-[0_0_50px_rgba(6,182,212,0.3)] flex flex-col items-center w-[22rem] max-w-[90vw] text-center">
-                        <h3 className="text-lg font-bold text-zinc-100 mb-1">{message}</h3>
-                        <p className="text-xs text-zinc-400 mb-5">{progressStep || "Veuillez patienter..."}</p>
-
-                        <div className="flex items-end justify-center gap-1.5 mb-3">
-                            <span className="text-4xl font-extrabold text-cyan-300 leading-none tabular-nums">{Math.round(progress)}</span>
-                            <span className="text-lg font-bold text-cyan-400/80 leading-none mb-0.5">%</span>
+                <div className="ex-overlay">
+                    <div className="ex-progress">
+                        <h3>{message}</h3>
+                        <p>{progressStep || "Veuillez patienter…"}</p>
+                        <div className="ex-bar">
+                            <span style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
                         </div>
-
-                        <div className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden border border-white/10">
-                            <div
-                                className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 shadow-[0_0_12px_rgba(6,182,212,0.6)] transition-all duration-300 ease-out"
-                                style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                            />
-                        </div>
+                        <strong className="ex-pct">{Math.round(progress)} %</strong>
                     </div>
                 </div>
             )}

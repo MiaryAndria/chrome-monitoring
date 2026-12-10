@@ -1,0 +1,296 @@
+/* ==========================================================================
+   Imprimantes — liste et détail
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- liste */
+
+.imp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-bottom: 16px;
+}
+
+.imp-card {
+  width: 100%;
+  border: 0;
+  font-family: var(--sfi-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.imp-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.imp-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--sfi-surface);
+  color: var(--sfi-teal-700);
+}
+
+.imp-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.imp-vendor {
+  color: var(--sfi-navy);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.imp-name {
+  color: var(--sfi-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.imp-ids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.imp-id {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sfi-surface);
+}
+
+.imp-id small {
+  color: var(--sfi-muted);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.imp-id strong {
+  color: var(--sfi-slate);
+  font-family: var(--sfi-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.imp-action {
+  width: 100%;
+  margin-top: auto;
+}
+
+.imp-mono {
+  font-family: var(--sfi-mono);
+}
+
+.imp-loading {
+  padding: 34px 16px;
+  color: var(--sfi-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 1240px) {
+  .imp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .imp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- détail */
+
+.device-detail.dv-printer-page {
+  min-height: calc(100vh - 58px);
+}
+
+.device-detail.dv-printer-page .dv-bento {
+  height: auto;
+  min-height: calc(100vh - 106px);
+}
+
+.device-detail .dv-printer-cards {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.device-detail .dv-printer-cards .dv-cell.is-static {
+  cursor: default;
+}
+
+.device-detail .dv-printer-cards .dv-cell.is-static:hover {
+  background: transparent;
+}
+
+.device-detail .dv-printer-cards .dv-cell.is-static .dv-cell-chevron {
+  display: none;
+}
+
+.device-detail .dv-printer-related {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border-top: 1px solid var(--sfi-div);
+}
+
+.device-detail .dv-printer-related .dv-panel {
+  scroll-margin-top: 90px;
+}
+
+.pr-table-wrap {
+  overflow-x: auto;
+}
+
+.pr-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.pr-table th {
+  padding: 8px;
+  background: var(--sfi-surface-2);
+  color: var(--sfi-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pr-table thead th:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.pr-table thead th:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.pr-table td {
+  padding: 9px 8px;
+  
+  color: var(--sfi-slate);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pr-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pr-table tbody tr {
+  cursor: pointer;
+}
+
+.pr-table tbody tr:hover {
+  background: var(--sfi-surface);
+}
+
+.pr-table.is-static tbody tr {
+  cursor: default;
+}
+
+.pr-table.is-static tbody tr:hover {
+  background: transparent;
+}
+
+.pr-mono {
+  font-family: var(--sfi-mono);
+  font-size: 10.5px;
+}
+
+.pr-empty {
+  padding: 28px 12px;
+  color: var(--sfi-muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.device-detail .dv-printer-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: calc(100vh - 106px);
+  padding: 32px 24px;
+  border: 1px solid var(--sfi-border);
+  border-radius: 20px;
+  background: var(--sfi-surface);
+  color: var(--sfi-muted);
+  text-align: center;
+}
+
+.device-detail .dv-printer-error svg {
+  color: var(--sfi-border-strong);
+}
+
+.device-detail .dv-printer-error p {
+  margin: 0;
+  color: var(--sfi-navy);
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .device-detail .dv-printer-related {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .device-detail.dv-printer-page .dv-bento {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .device-detail .dv-printer-cards {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .device-detail .dv-printer-related {
+    padding: 14px;
+  }
+}
+
+.pr-table tbody tr.is-opening {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.pr-link-error {
+  margin: 10px 0 0;
+  color: var(--sfi-critical-ink);
+  font-size: 11px;
+}
+

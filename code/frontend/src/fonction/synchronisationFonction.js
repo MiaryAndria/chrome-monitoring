@@ -22,7 +22,11 @@ export const getDetailSynchronisation = async (id) => {
 
 export const getSynchronisationEnCours = async () => {
     try {
-        const response = await api_service.get("/synchronisation/en-cours");
+        const response = await api_service.get("/synchronisation/en-cours", {
+            // Évite tout état « en cours » figé : réponse fraîche + délai borné.
+            params: { _t: Date.now() },
+            timeout: 10000,
+        });
         return response.data;
     } catch (e) {
         console.log(e);

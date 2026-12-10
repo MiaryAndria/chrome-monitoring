@@ -15,7 +15,7 @@ function ResetFiltreButton({ actif, onClick, label = "Réinitialiser" }) {
     return (
         <button
             onClick={onClick}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold hover:bg-red-500/15 hover:border-red-500/40 hover:text-red-400 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--sfi-surface-2)] border border-[var(--sfi-line)] text-[var(--sfi-slate)] text-xs font-semibold hover:bg-[var(--sfi-critical-bg)] hover:border-[var(--sfi-critical)] hover:text-[var(--sfi-critical-ink)] transition-all cursor-pointer"
         >
             <XCircle className="w-3.5 h-3.5" />
             {label}

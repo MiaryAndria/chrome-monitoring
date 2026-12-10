@@ -1,228 +1,276 @@
 import { useEffect, useState } from "react";
-import { Search, Laptop } from "lucide-react";
-import TableSkeleton from "../../components/skeletons/TableSkeleton";
+import {
+    Building2,
+    ChevronLeft,
+    ChevronRight,
+    Laptop,
+    Mail,
+    Search,
+} from "lucide-react";
 import EmptyState from "../../components/EmptyState";
-import Pagination from "../../components/Pagination";
-import usePaginatedData from "../../hooks/usePaginatedData";
-import useDebounce from "../../hooks/useDebounce";
+import SelectClair from "../component/SelectClair";
 import FilialeDropdown from "../component/FilialeDropdown";
-import StatutDropdown from "../component/StatutDropdown";
-import UtilisateurDropDown from "../component/UtilisateurDropDown";
-import ResetFiltreButton from "../component/ResetFiltreButton";
-import { getListeDevice, getListeStatut, getModeles, getBadgeClass } from "../../fonction/deviceFonction";
+import usePaginatedData from "../../hooks/usePaginatedData";
+import { getListeDevice, getModeles } from "../../fonction/deviceFonction";
 import { getListeFiliale } from "../../fonction/filialeFonction";
-import { getListeUtilisateurRecent } from "../../fonction/userFonction";
 
-/**
- * Sélecteur d'appareils : filtres (filiale / modèle / utilisateur) + recherche par
- * numéro de série (toujours active), table paginée avec cases à cocher.
- *
- * Props :
- *  - maxSelection        : 1 (simple) ou 2 (double)
- *  - selection           : tableau d'appareils sélectionnés (contrôlé par le parent)
- *  - onSelectionChange   : setter appelé avec le nouveau tableau
- */
 function DeviceSelector({ maxSelection = 1, selection = [], onSelectionChange }) {
-    const [currentPage, setCurrentPage] = useState(1);
+    const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [showAll, setShowAll] = useState(false);
+    const [railOuvert, setRailOuvert] = useState(true);
 
-    const [search, setSearch] = useState("");
-    const debouncedSearch = useDebounce(search, 300);
-
-    const [listeFiliales, setListeFiliales] = useState([]);
-    const [filiale, setFiliale] = useState("");
-    const [listeStatuts, setListeStatuts] = useState([]);
-    const [statut, setStatut] = useState("");
-    const [modeles, setModeles] = useState([]);
+    const [serial, setSerial] = useState("");
+    const [email, setEmail] = useState("");
     const [modele, setModele] = useState("");
-    const [listeUtilisateurRecent, setListeUtilisateurRecent] = useState([]);
-    const [utilisateurRecent, setUtilisateurRecent] = useState("");
+    const [filiale, setFiliale] = useState("");
+    const [applique, setApplique] = useState({});
 
-    const chargerFiltres = async () => {
-        try {
-            const [filiales, statuts, modelesListe, utilisateurs] = await Promise.all([
-                getListeFiliale(),
-                getListeStatut(),
-                getModeles(),
-                getListeUtilisateurRecent(),
-            ]);
-            setListeFiliales(filiales || []);
-            setListeStatuts(statuts || []);
-            setModeles(modelesListe || []);
-            setListeUtilisateurRecent(utilisateurs || []);
-        } catch (e) {
-            console.log(e);
-        }
-    };
+    const [modeles, setModeles] = useState([]);
+    const [filiales, setFiliales] = useState([]);
 
-    const { items: devices, total, totalPages, loading } = usePaginatedData(
+    useEffect(() => {
+        let alive = true;
+        Promise.all([getModeles(), getListeFiliale()]).then(([listeModeles, listeFiliales]) => {
+            if (!alive) return;
+            setModeles(Array.isArray(listeModeles) ? listeModeles : []);
+            setFiliales(Array.isArray(listeFiliales) ? listeFiliales : []);
+        });
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    const { items: devices, total, totalPages, loading, error } = usePaginatedData(
         getListeDevice,
-        showAll ? 1 : currentPage,
+        showAll ? 1 : page,
         showAll ? 10000 : pageSize,
-        {
-            filiale: filiale || undefined,
-            id_statut: statut || undefined,
-            modele: modele || undefined,
-            utilisateur_recent: utilisateurRecent || undefined,
-            recherche: debouncedSearch || undefined,
-        }
+        applique
     );
 
-    const estSelectionne = (d) => selection.some((s) => s.id === d.id);
+    const estSelectionne = (device) => selection.some((item) => item.id === device.id);
     const complet = selection.length >= maxSelection;
-    const verrouille = (d) => complet && !estSelectionne(d) && maxSelection !== 1;
+    const verrouille = (device) => complet && !estSelectionne(device) && maxSelection !== 1;
 
-    const toggle = (d) => {
-        if (estSelectionne(d)) {
-            onSelectionChange(selection.filter((s) => s.id !== d.id));
+    const toggle = (device) => {
+        if (estSelectionne(device)) {
+            onSelectionChange(selection.filter((item) => item.id !== device.id));
             return;
         }
         if (complet) {
-            if (maxSelection === 1) onSelectionChange([d]);
+            if (maxSelection === 1) onSelectionChange([device]);
             return;
         }
-        onSelectionChange([...selection, d]);
+        onSelectionChange([...selection, device]);
     };
 
-    const filtresActifs =
-        filiale !== "" || statut !== "" || modele !== "" || utilisateurRecent !== "" || search !== "";
+    const appliquer = () => {
+        setApplique({
+            recherche: serial.trim() || undefined,
+            utilisateur_recent: email.trim() || undefined,
+            modele: modele || undefined,
+            filiale: filiale || undefined,
+        });
+        setPage(1);
+    };
 
     const reinitialiser = () => {
-        setFiliale("");
-        setStatut("");
+        setSerial("");
+        setEmail("");
         setModele("");
-        setUtilisateurRecent("");
-        setSearch("");
-        setCurrentPage(1);
+        setFiliale("");
+        setApplique({});
+        setPage(1);
     };
- 
-    useEffect(() => {
-        chargerFiltres();
-    }, []);
 
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [filiale, statut, modele, utilisateurRecent, debouncedSearch]);
+    const changerTaille = (size) => {
+        if (size === "all") {
+            setShowAll(true);
+        } else {
+            setShowAll(false);
+            setPageSize(size);
+        }
+        setPage(1);
+    };
+
+    const modeleOptions = [
+        { value: "", label: "Tous les modèles" },
+        ...modeles.map((item) => ({ value: item, label: item })),
+    ];
+
+    const erreur = error
+        ? (error?.response?.data?.error || error?.response?.data?.detail || "Impossible de charger les appareils.")
+        : "";
 
     return (
-        <div className="space-y-4">
-            <div className="glass-panel rounded-2xl p-5 relative z-50">
-                <div className="relative max-w-md mb-4">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                    <input
-                        type="text"
-                        placeholder="Rechercher par numéro de série…"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50"
-                    />
+        <div className="ev-surface cmps-list">
+            <aside className={railOuvert ? "ev-rail" : "ev-rail is-collapsed"}>
+                <div className="ev-rail-head">
+                    <span className="ev-rail-title">Filtres</span>
+                    <button
+                        type="button"
+                        className="ev-rail-toggle"
+                        onClick={() => setRailOuvert((ouvert) => !ouvert)}
+                        aria-label={railOuvert ? "Replier les filtres" : "Déplier les filtres"}
+                    >
+                        {railOuvert ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+                    </button>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider">Filiale :</span>
-                    <FilialeDropdown listeFiliales={listeFiliales} filiale={filiale} setFiliale={setFiliale} />
 
-                    <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider ml-2">Modèle :</span>
-                    <StatutDropdown
-                        listeStatuts={modeles.map((m) => ({ nom: m }))}
-                        statut={modele}
-                        setStatut={setModele}
-                        labelTous="Tous les modèles"
-                    />
+                {railOuvert ? (
+                    <div className="ev-rail-body">
+                        <div className="ev-field">
+                            <span className="ev-label ev-label--ico"><Search size={11} /> N° de série</span>
+                            <input
+                                className="ev-input"
+                                value={serial}
+                                onChange={(e) => setSerial(e.target.value)}
+                                placeholder="Rechercher un numéro de série…"
+                            />
+                        </div>
 
-                    <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider ml-2">Utilisateur :</span>
-                    <UtilisateurDropDown
-                        listeUtilisateurRecent={listeUtilisateurRecent}
-                        utilisateurRecent={utilisateurRecent}
-                        setUtilisateurRecent={setUtilisateurRecent}
-                    />
+                        <div className="ev-field">
+                            <span className="ev-label ev-label--ico"><Mail size={11} /> Email utilisateur récent</span>
+                            <input
+                                className="ev-input"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="Rechercher par email…"
+                            />
+                        </div>
 
-                    <ResetFiltreButton actif={filtresActifs} onClick={reinitialiser} />
+                        <div className="ev-field">
+                            <span className="ev-label ev-label--ico"><Laptop size={11} /> Modèle</span>
+                            <SelectClair
+                                value={modele}
+                                options={modeleOptions}
+                                onChange={setModele}
+                                placeholder="Tous les modèles"
+                            />
+                        </div>
+
+                        <div className="ev-field">
+                            <span className="ev-label ev-label--ico"><Building2 size={11} /> Filiale</span>
+                            <FilialeDropdown
+                                listeFiliales={filiales}
+                                filiale={filiale}
+                                setFiliale={setFiliale}
+                            />
+                        </div>
+
+                        <div className="ev-actions">
+                            <button type="button" className="ev-btn ev-btn--primary" onClick={appliquer}>
+                                Filtrer
+                            </button>
+                            <button type="button" className="ev-btn ev-btn--ghost" onClick={reinitialiser}>
+                                Réinitialiser
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
+            </aside>
+
+            <div className="ev-main">
+                <div className="ev-toolbar ad-toolbar cmps-toolbar">
+                    <span className="ev-label">
+                        {total || 0} appareil(s) · {selection.length}/{maxSelection} sélectionné(s)
+                    </span>
+                    <div className="ad-toolbar-right">
+                        <label className="ev-pagesize">
+                            Par page
+                            <div className="ev-pagesize-dd">
+                                <SelectClair
+                                    value={showAll ? "all" : pageSize}
+                                    options={[
+                                        { value: 10, label: "10" },
+                                        { value: 5, label: "5" },
+                                        { value: "all", label: "Voir tout" },
+                                    ]}
+                                    onChange={changerTaille}
+                                />
+                            </div>
+                        </label>
+                    </div>
                 </div>
-            </div>
 
-            <div className="flex items-center justify-between">
-                <span className="text-xs text-zinc-500">
-                    {total} appareil(s) — {selection.length}/{maxSelection} sélectionné(s)
-                </span>
-                {maxSelection === 2 && selection.length === 2 && (
-                    <span className="text-xs text-emerald-400">Deux appareils sélectionnés</span>
-                )}
-            </div>
+                {erreur ? <p className="ev-error">{erreur}</p> : null}
 
-            {loading && devices.length === 0 ? (
-                <TableSkeleton />
-            ) : devices.length === 0 ? (
-                <EmptyState
-                    icon={Laptop}
-                    title="Aucun appareil trouvé"
-                    subtitle="Modifiez les filtres ou la recherche par numéro de série."
-                />
-            ) : (
-                <div className="overflow-x-auto w-full glass-panel border border-white/10 rounded-xl">
-                    <table className="w-full text-left text-sm text-zinc-300">
-                        <thead className="text-[10px] uppercase bg-white/5 text-zinc-400 border-b border-white/10 tracking-wider font-semibold">
-                            <tr>
-                                <th className="px-4 py-4 w-12"></th>
-                                <th className="px-5 py-4">Modèle</th>
-                                <th className="px-5 py-4">N° Série</th>
-                                <th className="px-5 py-4">Filiale</th>
-                                <th className="px-5 py-4">OS</th>
-                                <th className="px-5 py-4">Statut</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/5">
-                            {devices.map((d) => (
-                                <tr
-                                    key={d.id}
-                                    className={`transition-colors ${estSelectionne(d) ? "bg-purple-500/10" : "hover:bg-white/5"}`}
-                                >
-                                    <td className="px-4 py-3">
-                                        <label className="flex items-center cursor-pointer">
+                {loading && devices.length === 0 ? (
+                    <p className="ad-loading">Chargement des appareils…</p>
+                ) : devices.length === 0 ? (
+                    <EmptyState
+                        icon={Laptop}
+                        title="Aucun appareil trouvé"
+                        subtitle="Modifiez les filtres ou la recherche par numéro de série."
+                    />
+                ) : (
+                    <div className="ad-table-wrap">
+                        <table className="ad-table">
+                            <thead>
+                                <tr>
+                                    <th className="ad-check-cell" aria-label="Sélection" />
+                                    <th>Modèle</th>
+                                    <th>N° série</th>
+                                    <th>OS version</th>
+                                    <th>Filiale</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {devices.map((device) => (
+                                    <tr
+                                        key={device.id}
+                                        className={estSelectionne(device) ? "cmps-row-selected" : ""}
+                                    >
+                                        <td className="ad-check-cell">
                                             <input
                                                 type="checkbox"
-                                                checked={estSelectionne(d)}
-                                                disabled={verrouille(d)}
-                                                onChange={() => toggle(d)}
-                                                className="disabled:opacity-30"
+                                                className="ad-checkbox"
+                                                checked={estSelectionne(device)}
+                                                disabled={verrouille(device)}
+                                                onChange={() => toggle(device)}
+                                                aria-label={`Sélectionner ${device.serial_number || "l’appareil"}`}
                                             />
-                                        </label>
-                                    </td>
-                                    <td className="px-5 py-3">{d.modele || "—"}</td>
-                                    <td className="px-5 py-3 font-mono text-zinc-300">{d.serial_number || "—"}</td>
-                                    <td className="px-5 py-3 text-zinc-400">{d.filiale || "—"}</td>
-                                    <td className="px-5 py-3 text-zinc-400">{d.chromeos_version || "—"}</td>
-                                    <td className="px-5 py-3">
-                                        <span className={`badge badge-sm ${getBadgeClass(d.id_status != null ? d.id_status : (d.status || d.nom_statut || "UNKNOWN"))}`}>
-                                            {d.status || d.nom_statut || "UNKNOWN"}
-                                        </span>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+                                        </td>
+                                        <td>
+                                            <span className="cmps-model">{device.modele || "—"}</span>
+                                        </td>
+                                        <td>
+                                            <strong className="ad-mono">{device.serial_number || "—"}</strong>
+                                        </td>
+                                        <td>
+                                            <span className="ad-mono">{device.chromeos_version || "—"}</span>
+                                        </td>
+                                        <td>
+                                            <span className="cmps-filiale">{device.filiale || "—"}</span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
 
-            <Pagination
-                page={currentPage}
-                pageSize={pageSize}
-                totalPages={totalPages}
-                total={total}
-                loading={loading}
-                showAll={showAll}
-                onPageChange={setCurrentPage}
-                onPageSizeChange={(size) => {
-                    if (size === 'all') {
-                        setShowAll(true);
-                        setCurrentPage(1);
-                    } else {
-                        setShowAll(false);
-                        setPageSize(size);
-                        setCurrentPage(1);
-                    }
-                }}
-            />
+                <div className="ev-foot">
+                    <button
+                        type="button"
+                        className="ev-pill"
+                        disabled={page <= 1 || showAll}
+                        onClick={() => setPage((value) => Math.max(1, value - 1))}
+                    >
+                        Précédent
+                    </button>
+                    <span>{page} / {totalPages || 1}</span>
+                    <button
+                        type="button"
+                        className="ev-pill"
+                        disabled={page >= totalPages || showAll}
+                        onClick={() => setPage((value) => value + 1)}
+                    >
+                        Suivant
+                    </button>
+                </div>
+            </div>
         </div>
     );
 }

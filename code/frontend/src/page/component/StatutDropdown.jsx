@@ -49,8 +49,8 @@ function StatutDropdown({
                 onClick={() => setOpen(!open)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm border transition-all duration-200 cursor-pointer focus:outline-none ${
                     statut !== "" && statut !== undefined && statut !== null
-                        ? "bg-purple-500/15 text-purple-300 border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.15)]"
-                        : "bg-zinc-900/60 text-zinc-400 border-white/10 hover:bg-zinc-800/80 hover:border-white/15"
+                        ? "bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)] border-[var(--sfi-teal-500)] shadow-[var(--sfi-shadow)]"
+                        : "bg-[var(--sfi-surface-2)] text-[var(--sfi-slate)] border-[var(--sfi-line)] hover:bg-[var(--sfi-surface-2)] hover:border-[var(--sfi-border)]"
                 }`}
             >
                 <span className="flex-1 text-left truncate">
@@ -63,7 +63,7 @@ function StatutDropdown({
 
             {open && (
                 <div
-                    className="absolute top-full left-0 mt-2 w-56 max-h-48 overflow-y-auto p-1 rounded-xl bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8),0_0_30px_rgba(168,85,247,0.1)] z-[100]"
+                    className="absolute top-full left-0 mt-2 w-56 max-h-48 overflow-y-auto p-1 rounded-xl bg-[var(--sfi-surface-2)]/95 backdrop-blur-xl border border-[var(--sfi-line)] shadow-[0_20px_50px_-10px_rgba(9,64,90,0.22),0_0_30px_rgba(39,137,160,0.10)] z-[100]"
                     style={{ animation: "modalScaleUp 150ms cubic-bezier(0.16,1,0.3,1)" }}
                 >
                     {/* Option "Tous" */}
@@ -71,8 +71,8 @@ function StatutDropdown({
                         onClick={() => handleSelect("")}
                         className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-all cursor-pointer ${
                             statut === ""
-                                ? "bg-purple-500/15 text-purple-300"
-                                : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+                                ? "bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]"
+                                : "text-[var(--sfi-slate)] hover:bg-[var(--sfi-surface-2)] hover:text-[var(--sfi-navy)]"
                         }`}
                     >
                         {labelTous}
@@ -87,8 +87,8 @@ function StatutDropdown({
                                 onClick={() => handleSelect(valeur)}
                                 className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-all cursor-pointer ${
                                     statut === valeur
-                                        ? "bg-purple-500/15 text-purple-300"
-                                        : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+                                        ? "bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]"
+                                        : "text-[var(--sfi-slate)] hover:bg-[var(--sfi-surface-2)] hover:text-[var(--sfi-navy)]"
                                 }`}
                             >
                                 <span className="font-medium">{nom}</span>
@@ -97,7 +97,7 @@ function StatutDropdown({
                     })}
 
                     {listeStatuts.length === 0 && (
-                        <p className="text-xs text-zinc-600 text-center py-3">
+                        <p className="text-xs text-[var(--sfi-placeholder)] text-center py-3">
                             Aucun statut trouvé
                         </p>
                     )}

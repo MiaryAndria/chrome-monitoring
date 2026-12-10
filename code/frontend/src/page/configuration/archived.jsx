@@ -1,216 +1,193 @@
-import { useState, useEffect } from 'react';
-import { getListeArchiverPage, restaurerConfiguration, supprimerConfiguration } from '../../fonction/configurationFonction';
-import { Archive, RotateCcw, Trash2, X } from 'lucide-react';
-import PageLayout from '../../components/PageLayout';
-import GenericTable from '../../components/GenericTable';
-import Pagination from '../../components/Pagination';
-import TableSkeleton from '../../components/skeletons/TableSkeleton';
-import usePaginatedData from '../../hooks/usePaginatedData';
-import '../../css/liste.css';
-import '../../css/configuration.css';
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Archive, ArrowLeft, RotateCcw, Trash2, X } from "lucide-react";
+import AdminList from "../component/AdminList";
+import usePaginatedData from "../../hooks/usePaginatedData";
+import {getListeArchiverPage,restaurerConfiguration,supprimerConfiguration,} from "../../fonction/configurationFonction";
+import { formatDate } from "../../fonction/utils/util";
+import "../../css/events.css";
+import "../../css/admin.css";
 
 function ArchivedConfiguration() {
-    const [currentPage, setCurrentPage] = useState(1);
+    const navigate = useNavigate();
+    const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [showAll, setShowAll] = useState(false);
     const [refresh, setRefresh] = useState(0);
-    const [selectedItem, setSelectedItem] = useState([]);
-    const [deleteStatut, setDelete] = useState(false);
-    const [restoreStatut, setRestaurer] = useState(false);
-    const [columns, setColumns] = useState([]);
+    const [restoreMode, setRestoreMode] = useState(false);
+    const [deleteMode, setDeleteMode] = useState(false);
+    const [selected, setSelected] = useState([]);
+    const [error, setError] = useState("");
 
-    const { items: conf, total, totalPages, loading } = usePaginatedData(
+    const filtres = useMemo(() => ({ refresh }), [refresh]);
+
+    const { items: configurations, total, totalPages, loading, error: fetchError } = usePaginatedData(
         getListeArchiverPage,
-        showAll ? 1 : currentPage,
+        showAll ? 1 : page,
         showAll ? 10000 : pageSize,
-        { refresh }
+        filtres
     );
 
-    const deleteConfig = async () => {
-        if (deleteStatut === true) {
-            setDelete(false)
-        } else {
-            setDelete(true)
-        }
-    }
-
-    const RestoreConfig = async () => {
-        if (restoreStatut === true) {
-            setRestaurer(false)
-        } else {
-            setRestaurer(true)
-        }
-    }
+    const erreur = error
+        || (fetchError
+            ? (fetchError?.response?.data?.error || fetchError?.response?.data?.detail || "Impossible de charger les configurations archivées.")
+            : "");
 
     const annuler = () => {
-        setDelete(false)
-        setRestaurer(false)
-        setSelectedItem([])
-    }
+        setRestoreMode(false);
+        setDeleteMode(false);
+        setSelected([]);
+    };
+
+    const toggleRestore = () => {
+        setRestoreMode((mode) => !mode);
+        setDeleteMode(false);
+        setSelected([]);
+    };
+
+    const toggleDelete = () => {
+        setDeleteMode((mode) => !mode);
+        setRestoreMode(false);
+        setSelected([]);
+    };
 
     const restaurer = async () => {
-        for (const id of selectedItem) {
-            try {
+        if (!selected.length) return;
+        setError("");
+        try {
+            for (const id of selected) {
                 await restaurerConfiguration(id);
-            } catch (e) {
-                console.log(e);
             }
+            setSelected([]);
+            setRestoreMode(false);
+            setRefresh((value) => value + 1);
+        } catch (e) {
+            console.error(e);
+            setError(e?.response?.data?.error || "Impossible de restaurer les configurations.");
         }
-        setSelectedItem([]);
-        setRefresh(r => r + 1)
-        setRestaurer(false);
     };
 
     const supprimer = async () => {
-        if (!window.confirm("Êtes-vous sûr de supprimer ces paramètres ?")) {
-            return
-        }
-        for (const id of selectedItem) {
-            try {
+        if (!selected.length) return;
+        if (!window.confirm("Supprimer définitivement les configurations sélectionnées ?")) return;
+        setError("");
+        try {
+            for (const id of selected) {
                 await supprimerConfiguration(id);
-            } catch (e) {
-                console.log(e);
             }
+            setSelected([]);
+            setDeleteMode(false);
+            setRefresh((value) => value + 1);
+        } catch (e) {
+            console.error(e);
+            setError(e?.response?.data?.error || "Impossible de supprimer les configurations.");
         }
-        setSelectedItem([]);
-        setRefresh(r => r + 1)
-        setDelete(false);
     };
 
-    const handleCheckboxChange = (id) => {
-        setSelectedItem(prev => {
-            if (prev.includes(id)) {
-                return prev.filter(item => item !== id);
-            } else {
-                return [...prev, id];
-            }
-        });
+    const handleSelect = (id) => {
+        setSelected((current) => (
+            current.includes(id)
+                ? current.filter((item) => item !== id)
+                : [...current, id]
+        ));
     };
 
-    useEffect(() => {
-        if (deleteStatut===true || restoreStatut === true) {
-            setColumns([
-                {
-                    header: "",
-                    className: "w-10",
-                    render: (c) => < input
-                        type="checkbox"
-                        checked={selectedItem.includes(c.id)}
-                        onChange={() => handleCheckboxChange(c.id)
-                        } />
+    const columns = [
+        { header: "Catégorie", render: (config) => <span>{config.categorie || "—"}</span> },
+        { header: "Type", render: (config) => <strong className="ad-mono">{config.cle || "—"}</strong> },
+        { header: "Valeur", render: (config) => <span className="ad-mono">{config.valeur ?? "—"}</span> },
+        {
+            header: "Date",
+            render: (config) => <span className="ad-date">{formatDate(config.date) || "—"}</span>,
+        },
+    ];
 
-                },
-                { header: 'Catégorie', className: 'w-[18%]', render: (c) => <span className="text-zinc-400">{c.categorie}</span> },
-                { header: 'Type', className: 'w-[30%]', render: (c) => <span className="font-bold text-zinc-100">{c.cle}</span> },
-                { header: 'Valeur', className: 'w-[15%]', render: (c) => <span className="text-zinc-300">{c.valeur}</span> },
-                {
-                    header: 'Date', className: 'w-[15%] text-right', render: (c) => c.date ? (
-                        <span className="text-zinc-400 text-xs font-mono">
-                            <span className="block">{new Date(c.date).toLocaleDateString('fr-FR')}</span>
-                            <span className="block">{new Date(c.date).toLocaleTimeString('fr-FR')}</span>
-                        </span>
-                    ) : <span className="text-zinc-500">-</span>
-                },
-            ]);
+    const actions = (
+        <>
+            <button
+                type="button"
+                className="ev-btn ev-btn--ghost"
+                onClick={() => navigate("/liste/configuration")}
+            >
+                <ArrowLeft size={13} /> Liste
+            </button>
+            {restoreMode ? (
+                <>
+                    <button
+                        type="button"
+                        className="ev-btn ad-btn-success"
+                        onClick={restaurer}
+                        disabled={!selected.length}
+                    >
+                        <RotateCcw size={13} /> Restaurer {selected.length}
+                    </button>
+                    <button type="button" className="ev-btn ev-btn--ghost" onClick={annuler}>
+                        <X size={13} /> Annuler
+                    </button>
+                </>
+            ) : (
+                <button type="button" className="ev-btn ad-btn-success" onClick={toggleRestore}>
+                    <RotateCcw size={13} /> Restaurer
+                </button>
+            )}
+
+            {deleteMode ? (
+                <>
+                    <button
+                        type="button"
+                        className="ev-btn ad-btn-danger"
+                        onClick={supprimer}
+                        disabled={!selected.length}
+                    >
+                        <Trash2 size={13} /> Supprimer {selected.length}
+                    </button>
+                    <button type="button" className="ev-btn ev-btn--ghost" onClick={annuler}>
+                        <X size={13} /> Annuler
+                    </button>
+                </>
+            ) : (
+                <button type="button" className="ev-btn ad-btn-danger" onClick={toggleDelete}>
+                    <Trash2 size={13} /> Supprimer
+                </button>
+            )}
+        </>
+    );
+
+    const changerTaille = (size) => {
+        if (size === "all") {
+            setShowAll(true);
+        } else {
+            setShowAll(false);
+            setPageSize(size);
         }
-
-        else {
-            setColumns([
-                { header: 'Catégorie', className: 'w-[18%]', render: (c) => <span className="text-zinc-400">{c.categorie}</span> },
-                { header: 'Type', className: 'w-[30%]', render: (c) => <span className="font-bold text-zinc-100">{c.cle}</span> },
-                { header: 'Valeur', className: 'w-[15%]', render: (c) => <span className="text-zinc-300">{c.valeur}</span> },
-                {
-                    header: 'Date', className: 'w-[15%] text-right', render: (c) => c.date ? (
-                        <span className="text-zinc-400 text-xs font-mono">
-                            <span className="block">{new Date(c.date).toLocaleDateString('fr-FR')}</span>
-                            <span className="block">{new Date(c.date).toLocaleTimeString('fr-FR')}</span>
-                        </span>
-                    ) : <span className="text-zinc-500">-</span>
-                },
-            ]);
-        }
-
-    }, [selectedItem, restoreStatut, deleteStatut])
+        setPage(1);
+    };
 
     return (
-        <PageLayout
-            title="Configurations archivées"
-            subtitle="Configurations supprimées pouvant être restaurées"
-            titleIcon={Archive}
-        >
-            {restoreStatut ? (
-                <div>
-                    <button onClick={restaurer} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                        <RotateCcw className="w-3.5 h-3.5" /> Restaurer {selectedItem.length} configurations
-                    </button>
-                    <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
-                        <X className="w-4 h-4" /> Annuler
-                    </button>
-                </div>
-            ) : (
-                <button onClick={RestoreConfig} className="config-btn config-btn-success" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                    <RotateCcw className="w-3.5 h-3.5" /> Restaurer configuration
-                </button>
-            )}
-
-            {deleteStatut ? (
-                <div>
-                    <button onClick={supprimer} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                        <Trash2 className="w-3.5 h-3.5" /> Supprimer {selectedItem.length} configurations
-                    </button>
-                    <button onClick={annuler} className="config-btn config-btn-ghost" disabled={loading}>
-                        <X className="w-4 h-4" /> Annuler
-                    </button>
-                </div>
-            ) : (
-                <button onClick={deleteConfig} className="config-btn config-btn-danger" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}>
-                    <Trash2 className="w-3.5 h-3.5" /> Supprimer configuration
-                </button>
-
-            )}
-
-            <div className="space-y-6">
-                {loading && conf.length === 0 ? (
-                    <TableSkeleton />
-                ) : !conf || conf.length === 0 ? (
-                    <div className="empty-state">
-                        <Archive className="empty-state-icon" />
-                        <p className="empty-state-title">Aucune configuration archivée.</p>
-                        <p className="empty-state-subtitle">Aucune donnée archivée n'est disponible.</p>
-                    </div>
-                ) : (
-                    <>
-                        <div className="section-header">
-                            <div>
-                                <h2 className="section-title">Liste des configurations archivées</h2>
-                                <span className="section-count">{total} archivée(s)</span>
-                            </div>
-                        </div>
-                        <GenericTable columns={columns} data={conf} />
-
-                        <Pagination
-                            page={currentPage}
-                            pageSize={pageSize}
-                            totalPages={totalPages}
-                            total={total}
-                            loading={loading}
-                            showAll={showAll}
-                            onPageChange={setCurrentPage}
-                            onPageSizeChange={(size) => {
-                                if (size === 'all') {
-                                    setShowAll(true);
-                                    setCurrentPage(1);
-                                } else {
-                                    setShowAll(false);
-                                    setPageSize(size);
-                                    setCurrentPage(1);
-                                }
-                            }}
-                        />
-                    </>
-                )}
-            </div>
-        </PageLayout>
+        <AdminList
+            bandCells={[
+                { label: "Configurations archivées", value: total || 0 },
+            ]}
+            centerBand
+            actions={actions}
+            countLabel={`${total || 0} configuration(s) archivée(s)`}
+            items={configurations}
+            columns={columns}
+            selectable={restoreMode || deleteMode}
+            selected={selected}
+            onToggleSelect={handleSelect}
+            loading={loading}
+            error={erreur}
+            emptyTitle="Aucune configuration archivée"
+            emptySubtitle="Les configurations supprimées apparaîtront ici."
+            emptyIcon={Archive}
+            page={page}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            showAll={showAll}
+            onPageChange={setPage}
+            onPageSizeChange={changerTaille}
+        />
     );
 }
 

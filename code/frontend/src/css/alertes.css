@@ -1,0 +1,181 @@
+/* ==========================================================================
+   Bandeau bento des alertes — total + camembert côte à côte, cellules collées
+   ========================================================================== */
+
+.al-bento {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
+  margin: 16px 24px 0;
+  background: var(--sfi-surface); border-radius: 20px;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- total */
+
+.al-bento-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 24px;
+  border-right: 1px solid var(--sfi-div);
+  text-align: center;
+}
+
+.al-bento-label {
+  color: var(--sfi-muted);
+  font-family: var(--sfi-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.al-bento-value {
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 64px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- camembert */
+
+.al-bento-chart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  min-width: 0;
+  padding: 18px 28px;
+}
+
+.al-bento-chart .dash-donut-wrap {
+  flex: none;
+  margin: 0;
+}
+
+.al-legend {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 250px;
+  min-width: 0;
+}
+
+.al-legend-title {
+  margin-bottom: 3px;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-font);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.al-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.al-legend-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+}
+
+.al-legend-label {
+  flex: 1;
+  min-width: 0;
+  color: var(--sfi-slate);
+  font-family: var(--sfi-font);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.al-legend-value {
+  flex: none;
+  color: var(--sfi-navy);
+  font-family: var(--sfi-mono);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.al-legend-more {
+  padding-top: 7px;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-font);
+  font-size: 10px;
+}
+
+.al-legend-empty {
+  padding: 6px 0;
+  color: var(--sfi-muted);
+  font-family: var(--sfi-font);
+  font-size: 11px;
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 1000px) {
+  .al-bento {
+    grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.25fr);
+  }
+
+  .al-bento-value {
+    font-size: 52px;
+  }
+
+  .al-bento-chart {
+    gap: 20px;
+    padding: 16px 20px;
+  }
+}
+
+@media (max-width: 820px) {
+  .al-bento {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 12px 20px 0;
+  }
+
+  .al-bento-total {
+    padding: 18px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--sfi-div);
+  }
+
+  .al-bento-chart {
+    flex-wrap: wrap;
+  }
+
+  .al-legend {
+    max-width: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .al-bento-chart {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .al-legend {
+    width: 100%;
+  }
+}

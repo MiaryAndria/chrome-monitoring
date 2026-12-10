@@ -1,30 +1,48 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, Activity, Loader2, Filter, CheckCircle2 } from 'lucide-react';
-import {
-    getListeSynchronisation,
-    getSynchronisationEnCours,
-    getStatutsSynchronisation,
-} from '../../fonction/synchronisationFonction';
-import PageLayout from '../../components/PageLayout';
-import SelectDropdown from '../component/SelectDropdown';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import GenericTable from '../../components/GenericTable';
-import Pagination from '../../components/Pagination';
+import EmptyState from '../../components/EmptyState';
 import TableSkeleton from '../../components/skeletons/TableSkeleton';
 import usePaginatedData from '../../hooks/usePaginatedData';
-import ResetFiltreButton from '../component/ResetFiltreButton';
-import '../../css/liste.css';
+import SelectClair from '../component/SelectClair';
+import {getDetailSynchronisation,getListeSynchronisation,getSynchronisationEnCours,getStatutsSynchronisation,} from '../../fonction/synchronisationFonction';
+import { formatDate, formatDateTime,libelleStatut,tonStatut,StatutBadge,formatDuree,normaliserJournal,extraireEtapes,humaniserEtape } from '../../fonction/utils/util';
+import '../../css/events.css';
+import '../../css/synchronisation.css';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleString('fr-FR') : '-');
+const NF = new Intl.NumberFormat('fr-FR');
 
-const badgeStatut = (statut) => {
-    if (statut === 'TERMINER') return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
-    if (statut === 'ECHEC') return 'text-red-400 bg-red-500/10 border-red-500/30';
-    if (statut === 'EN_COURS' || statut === 'COMMENCER') return 'text-amber-400 bg-amber-500/10 border-amber-500/30';
-    return 'text-zinc-400 bg-white/5 border-white/10';
+/* Une synchro qui n'a plus donné signe de vie pendant ce délai est considérée bloquée. */
+const SYNC_INACTIF_MS = 15 * 60 * 1000;
+
+/* Étapes affichées sous la jauge, dans l'ordre du journal backend
+   (à partir de google_credential). La jauge est calculée sur ces étapes. */
+const ETAPES_DETAILS = [
+    { key: 'google_credential', label: 'Authentification Google' },
+    { key: 'google_telemetrie', label: 'Télémétrie Google' },
+    { key: 'google_devices', label: 'Appareils Google' },
+    { key: 'google_crashs', label: 'Événements Google' },
+    { key: 'google_total_parallele', label: 'Récupération Google (total)' },
+    { key: 'enrichissement_crashs', label: 'Enrichissement des crashs' },
+    { key: 'db_devices', label: 'Enregistrement des appareils' },
+    { key: 'db_telemetrie', label: 'Télémétrie en base' },
+    { key: 'db_imprimantes', label: 'Imprimantes en base' },
+    { key: 'db_evenements', label: 'Événements en base' },
+    { key: 'synchroniser_tout_total', label: 'Synchronisation complète' },
+    { key: 'update_resultat', label: 'Mise à jour du résultat' },
+];
+
+/* Étapes technique antérieures à google_credential, volontairement non affichées. */
+const ETAPES_IGNOREES = new Set(['lecture_curseur', 'insert_historique']);
+
+const LIBELLES_STATUT = {
+    TERMINER: 'Terminé',
+    ECHEC: 'Échec',
+    EN_COURS: 'En cours',
+    COMMENCER: 'Commencé',
 };
 
-const inputDateClass = "px-3 py-2 rounded-lg bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm outline-none focus:border-cyan-400/50";
 
 function SynchronisationListe() {
     const navigate = useNavigate();
@@ -33,18 +51,21 @@ function SynchronisationListe() {
     const [showAll, setShowAll] = useState(false);
     const [statut, setStatut] = useState('');
     const [date_debut, setDateDebut] = useState('');
-    const [heureDebut, setHeureDebut] = useState('00:00');
     const [date_fin, setDateFin] = useState('');
-    const [heureFin, setHeureFin] = useState('23:59');
+    const [applied, setApplied] = useState({});
     const [statuts, setStatuts] = useState([]);
     const [enCours, setEnCours] = useState(null);
     const [termine, setTermine] = useState(null);
+    const [maintenant, setMaintenant] = useState(0);
     const [reload, setReload] = useState(0);
+    const [railOuvert, setRailOuvert] = useState(true);
+
+    // Valeurs conservées d'un cycle de polling à l'autre (à la place des `let`)
+    const enVolRef = useRef(false);
     const dernierRef = useRef(null);
+    const timeoutFinRef = useRef(null);
 
-    const [applied, setApplied] = useState({});
-
-    const { items: synch, total, totalPages, loading } = usePaginatedData(
+    const { items: synch, total, totalPages, loading, error } = usePaginatedData(
         getListeSynchronisation,
         showAll ? 1 : currentPage,
         showAll ? 10000 : pageSize,
@@ -52,250 +73,435 @@ function SynchronisationListe() {
     );
 
     // Statuts alimentés par l'API (jamais figés dans le code)
-    useEffect(() => {
-        getStatutsSynchronisation().then((data) =>
-            setStatuts((data || []).map((s) => ({ value: s, label: s })))
-        );
-    }, []);
+    const chargerStatuts = async () => {
+        try {
+            const data = await getStatutsSynchronisation();
+            setStatuts((data || []).map((s) => ({ value: s, label: libelleStatut(s) })));
+        } catch (e) {
+            console.log(e);
+        }
+    };
 
-    // Suivi de la synchro en cours (polling léger)
-    useEffect(() => {
-        let actif = true;
-        let timeoutFin = null;
+    // La synchro vient de se terminer : on garde « Terminée » 4 s,
+    // puis le bandeau disparaît (logique d'origine).
+    const afficherTermine = async () => {
+        const snapshot = {
+            ...dernierRef.current,
+            date_fin: dernierRef.current.date_fin || new Date().toISOString(),
+            journal: { ...(dernierRef.current.journal || {}), progression: 100 },
+        };
+        dernierRef.current = null;
 
-        const charger = async () => {
+        setTermine(snapshot);
+        setReload((r) => r + 1);
+        timeoutFinRef.current = setTimeout(() => setTermine(null), 4000);
+
+        // Récupère le journal final (étapes complètes) pendant l'affichage 4 s.
+        try {
+            const detail = await getDetailSynchronisation(snapshot.id);
+            if (!detail) return;
+            setTermine((actuel) => (
+                actuel && actuel.id === detail.id ? detail : actuel
+            ));
+        } catch (e) {
+            console.log(e);
+        }
+    };
+
+    // Un cycle de polling, sans requêtes superposées
+    const chargerSynchroEnCours = async () => {
+        if (enVolRef.current) return;
+        enVolRef.current = true;
+        try {
             const data = await getSynchronisationEnCours();
-            if (!actif) return;
+            setMaintenant(Date.now());
 
             if (data) {
+                if (timeoutFinRef.current) {
+                    clearTimeout(timeoutFinRef.current);
+                    timeoutFinRef.current = null;
+                }
                 dernierRef.current = data;
                 setEnCours(data);
                 setTermine(null);
             } else {
                 setEnCours(null);
-                // La synchro vient de se terminer : on garde un affichage "Terminée"
-                // quelques secondes à 100 %, et on force le rechargement de la liste.
-                if (dernierRef.current) {
-                    const snapshot = {
-                        ...dernierRef.current,
-                        journal: { ...(dernierRef.current.journal || {}), progression: 100 },
-                    };
-                    dernierRef.current = null;
-                    setTermine(snapshot);
-                    setReload((r) => r + 1);
-                    timeoutFin = setTimeout(() => {
-                        if (actif) setTermine(null);
-                    }, 4000);
-                }
+                if (dernierRef.current) afficherTermine();
             }
-        };
-
-        charger();
-        const timer = setInterval(charger, 2000);
-        const onVisible = () => {
-            if (document.visibilityState === 'visible') charger();
-        };
-        document.addEventListener('visibilitychange', onVisible);
-        return () => {
-            actif = false;
-            clearInterval(timer);
-            if (timeoutFin) clearTimeout(timeoutFin);
-            document.removeEventListener('visibilitychange', onVisible);
-        };
-    }, []);
+        } catch (e) {
+            console.log(e);
+        } finally {
+            enVolRef.current = false;
+        }
+    };
 
     useEffect(() => {
-        setCurrentPage(1);
+        chargerStatuts();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const filtresActifs = statut !== "" || date_debut !== "" || date_fin !== "";
+    // Suivi de la synchro en cours (polling léger)
+    useEffect(() => {
+        chargerSynchroEnCours();
+        const timer = setInterval(chargerSynchroEnCours, 2000);
+
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') chargerSynchroEnCours();
+        };
+        const onFocus = () => chargerSynchroEnCours();
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onFocus);
+
+        return () => {
+            clearInterval(timer);
+            if (timeoutFinRef.current) clearTimeout(timeoutFinRef.current);
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', onFocus);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const filtresActifs = Boolean(
+        statut || date_debut || date_fin || applied.statut || applied.date_debut || applied.date_fin
+    );
 
     const filtrer = () => {
         setApplied({
             statut: statut || undefined,
-            date_debut: date_debut ? `${date_debut}T${heureDebut || '00:00'}:00` : undefined,
-            date_fin: date_fin ? `${date_fin}T${heureFin || '23:59'}:59` : undefined,
+            date_debut: date_debut ? `${date_debut}T00:00:00` : undefined,
+            date_fin: date_fin ? `${date_fin}T23:59:59` : undefined,
         });
         setCurrentPage(1);
     };
 
     const resetFilter = () => {
-        setDateDebut('');
-        setHeureDebut('00:00');
-        setDateFin('');
-        setHeureFin('23:59');
         setStatut('');
+        setDateDebut('');
+        setDateFin('');
         setApplied({});
         setCurrentPage(1);
     };
 
-    useEffect(()=>{
-        setCurrentPage(1);
-    },[date_debut,date_fin])
-
-    // Synchro affichée en haut : celle en cours, ou celle qui vient de se terminer
+    // On affiche la synchro en cours ; à la fin elle reste 4 s en « Terminée ».
     const courante = enCours || termine;
+    const estTermine = !enCours && !!termine;
+    const derniereActivite = enCours?.journal?.logs?.length
+        ? enCours.journal.logs[enCours.journal.logs.length - 1]?.ts
+        : enCours?.date_debut;
+    const enCoursInterrompu = Boolean(
+        enCours
+        && derniereActivite
+        && maintenant
+        && maintenant - new Date(derniereActivite).getTime() > SYNC_INACTIF_MS
+    );
+
+    const journalCourant = normaliserJournal(courante?.journal);
+    const etapes = extraireEtapes(journalCourant);
+    const clesConnues = new Set(ETAPES_DETAILS.map((etape) => etape.key));
+    const etapesAffichees = [
+        ...ETAPES_DETAILS.map(({ key, label }) => ({ key, label, duree: etapes[key] })),
+        ...Object.keys(etapes)
+            .filter((cle) => !clesConnues.has(cle) && !ETAPES_IGNOREES.has(cle))
+            .map((cle) => ({ key: cle, label: humaniserEtape(cle), duree: etapes[cle] })),
+    ];
+
+    const etapesFaites = estTermine
+        ? ETAPES_DETAILS.length
+        : ETAPES_DETAILS.filter(({ key }) => etapes[key] !== undefined).length;
+    const progressionEtapes = Math.round((etapesFaites / ETAPES_DETAILS.length) * 100);
+    const progression = estTermine
+        ? 100
+        : (etapesFaites > 0
+            ? progressionEtapes
+            : Math.max(0, Math.min(100, Number(journalCourant.progression) || 0)));
+
+    const dateAffichee = estTermine
+        ? (courante?.date_fin || courante?.date_debut)
+        : courante?.date_debut;
 
     // La synchro affichée en haut est retirée du tableau
     const liste = courante ? synch.filter((s) => s.id !== courante.id) : synch;
 
-    const columns = [
-        { header: 'Source', className: 'w-[8%]', render: (s) => <span className="font-mono text-zinc-400">{s.source}</span> },
+    const colonnes = [
         {
-            header: 'Statut', className: 'w-[10%]', render: (s) => (
-                <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badgeStatut(s.statut)}`}>
-                    {s.statut || '-'}
-                </span>
-            )
-        },
-        { header: 'Date début', className: 'w-[14%]', render: (s) => <span className="text-zinc-300 text-xs">{fmtDate(s.date_debut)}</span> },
-        { header: 'Date fin', className: 'w-[14%]', render: (s) => <span className="text-zinc-300 text-xs">{fmtDate(s.date_fin)}</span> },
-        { header: 'Lignes', className: 'w-[7%]', render: (s) => <span className="text-zinc-100">{s.nb_lignes}</span> },
-        { header: 'Fenêtre début', className: 'w-[13%]', render: (s) => <span className="text-zinc-400 text-xs">{fmtDate(s.fenetre_debut)}</span> },
-        { header: 'Fenêtre fin', className: 'w-[13%]', render: (s) => <span className="text-zinc-400 text-xs">{fmtDate(s.fenetre_fin)}</span> },
-        {
-            header: 'Message', className: 'w-[11%]', render: (s) => (
-                s.message ? <span className="text-red-400 text-xs">{s.message}</span> : <span className="text-zinc-500 text-xs">-</span>
-            )
+            header: 'Source',
+            className: 'sy-col-source',
+            render: (s) => <strong className="sy-source">{s.source || '—'}</strong>,
         },
         {
-            header: 'Action', sticky: true, className: 'w-[10%] text-right', render: (s) => (
-                <div className="config-table-actions">
-                    <button
-                        onClick={() => navigate(`/liste/synchronisation/${s.id}`)}
-                        className="config-btn config-btn-primary"
-                        style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }}
-                    >
-                        Voir détails
-                    </button>
-                </div>
-            )
+            header: 'Lignes',
+            className: 'sy-col-lignes',
+            render: (s) => <span className="sy-lines">{NF.format(s.nb_lignes || 0)}</span>,
+        },
+        {
+            header: 'Date début',
+            className: 'sy-col-date',
+            render: (s) => <span className="sy-date">{formatDateTime(s.date_debut)}</span>,
+        },
+        {
+            header: 'Date fin',
+            className: 'sy-col-date',
+            render: (s) => <span className="sy-date">{formatDateTime(s.date_fin)}</span>,
+        },
+        {
+            header: 'Fenêtre début',
+            className: 'sy-col-fenetre',
+            render: (s) => <span className="sy-date is-soft">{formatDateTime(s.fenetre_debut)}</span>,
+        },
+        {
+            header: 'Fenêtre fin',
+            className: 'sy-col-fenetre',
+            render: (s) => <span className="sy-date is-soft">{formatDateTime(s.fenetre_fin)}</span>,
+        },
+        {
+            header: 'Statut',
+            className: 'sy-col-statut',
+            render: (s) => <StatutBadge statut={s.statut} />,
+        },
+        {
+            header: '',
+            className: 'sy-col-action',
+            render: (s) => (
+                <button
+                    type="button"
+                    className="sy-link"
+                    onClick={() => navigate(`/liste/synchronisation/${s.id}`)}
+                >
+                    Détails <ChevronRight size={12} />
+                </button>
+            ),
         },
     ];
 
-    const progression = courante?.journal?.progression ?? 0;
-    const estTermine = !enCours && !!termine;
-
     return (
-        <PageLayout
-            title="Synchronisation"
-            subtitle="Consulter liste et historique des synchronisations"
-            titleIcon={Activity}
-        >
-            <div className="space-y-6">
-
-                {/* Synchro en cours / qui vient de se terminer : progression + logs */}
-                {courante && (
-                    <div className={`glass-panel rounded-2xl p-5 border ${estTermine ? 'border-emerald-500/30' : 'border-cyan-500/25'}`}>
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <h2 className="section-title flex items-center gap-2">
-                                {estTermine ? (
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                ) : (
-                                    <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
-                                )}
-                                {estTermine ? `Synchronisation terminée #${courante.id}` : `Synchronisation en cours #${courante.id}`}
-                            </h2>
-                            <span className="text-xs text-zinc-400">Démarrée : {fmtDate(courante.date_debut)}</span>
-                        </div>
-
-                        <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden mb-2">
-                            <div className={`h-full transition-all duration-500 ${estTermine ? 'bg-emerald-500' : 'bg-cyan-500'}`} style={{ width: `${progression}%` }} />
-                        </div>
-                        <div className="text-[11px] text-zinc-500 mb-3">
-                            {progression}% {courante.message ? `• ${courante.message}` : estTermine ? '• terminée' : '• en cours…'}
-                        </div>
-
-                        {courante.journal?.compteurs && (
-                            <div className="flex flex-wrap gap-4 text-xs text-zinc-400 mb-3">
-                                <span>devices : {courante.journal.compteurs.devices ?? 0}</span>
-                                <span>télémétrie : {courante.journal.compteurs.telemetrie ?? 0}</span>
-                                <span>événements : {courante.journal.compteurs.evenements ?? 0}</span>
+        <div className="ev sy">
+            {courante ? (
+                <section className={`sy-head${estTermine ? ' is-done' : ''}${enCoursInterrompu ? ' is-interrupted' : ''}`}>
+                    <div className="sy-top">
+                        <div className="sy-heading">
+                            <div className="sy-title-row">
+                                <span className={`sy-head-icon${estTermine ? ' is-done' : ''}`}>
+                                    {estTermine ? (
+                                        <CheckCircle2 size={17} />
+                                    ) : enCoursInterrompu ? (
+                                        <AlertTriangle size={17} />
+                                    ) : (
+                                        <Loader2 size={18} className="sy-spin" />
+                                    )}
+                                </span>
+                                <h1 className="sy-title">
+                                    {estTermine
+                                        ? 'Synchronisation terminée'
+                                        : enCoursInterrompu
+                                            ? 'Synchronisation interrompue'
+                                            : 'Synchronisation en cours'}
+                                </h1>
+                                <span className="sy-id">#{courante.id}</span>
                             </div>
-                        )}
+                            <p className="sy-sub">
+                                {estTermine ? 'Terminée le ' : 'Démarrée le '}
+                                <time>{formatDate(dateAffichee) || '—'}</time>
+                                <span className="sy-sep">·</span>
+                                Source <span className="sy-mono">{courante.source || '—'}</span>
+                            </p>
+                        </div>
 
-                        <pre className="text-[11px] bg-black/40 rounded-lg p-3 max-h-56 overflow-auto text-zinc-400 whitespace-pre-wrap">
-{(courante.journal?.logs || []).map((l) => `${l.ts} [${l.niveau}] ${l.message}`).join('\n') || 'En attente de logs…'}
-                        </pre>
+                        <div className="sy-percent">
+                            <span className="sy-percent-main">
+                                <span className="sy-percent-value">{progression}</span>
+                                <span className="sy-percent-unit">%</span>
+                            </span>
+                            <span className="sy-percent-label">Progression</span>
+                        </div>
                     </div>
-                )}
 
-                {/* Filtres : statut (API) + plage de dates + fenêtre */}
-                <div className="glass-panel rounded-2xl p-5 relative z-50">
-                    <div className="flex flex-wrap items-end gap-3">
-                        <div>
-                            <label className="config-form-label">Statut</label>
-                            <SelectDropdown
-                                options={statuts}
-                                value={statut}
-                                onChange={setStatut}
-                                labelTous="Tous les statuts"
-                            />
+                    <div
+                        className="sy-gauge"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={progression}
+                        aria-label="Progression de la synchronisation"
+                    >
+                        <div className="sy-gauge-fill" style={{ width: `${progression}%` }} />
+                    </div>
+
+                    <div className="sy-details">
+                        <div className="sy-details-head">
+                            <span className="sy-details-title">
+                                Étapes de la synchronisation
+                                <span className="sy-steps-count">{etapesFaites}/{ETAPES_DETAILS.length}</span>
+                            </span>
+                            <span className="sy-details-note">
+                                {estTermine ? (
+                                    <>
+                                        <CheckCircle2 size={12} />
+                                        Terminée
+                                    </>
+                                ) : enCoursInterrompu ? (
+                                    <>
+                                        <AlertTriangle size={12} />
+                                        Aucune mise à jour depuis 15 min
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="sy-live-dot" aria-hidden="true" />
+                                        Mise à jour en direct
+                                    </>
+                                )}
+                            </span>
                         </div>
-                        <div>
-                            <label className="config-form-label">Date début</label>
-                            <input type="date" value={date_debut} onChange={(e) => setDateDebut(e.target.value)} className={inputDateClass} />
+
+                        <div className="sy-steps">
+                            {etapesAffichees.map(({ key, label, duree }) => {
+                                const faite = estTermine || duree !== undefined;
+                                return (
+                                    <div
+                                        key={key}
+                                        className={`sy-step${faite ? ' is-done' : ' is-pending'}`}
+                                        title={key}
+                                    >
+                                        <span className="sy-step-dot" aria-hidden="true" />
+                                        <span className="sy-step-label">{label}</span>
+                                        <span className="sy-step-duration">{formatDuree(duree)}</span>
+                                    </div>
+                                );
+                            })}
                         </div>
-                        <div>
-                            <label className="config-form-label">Heure début</label>
-                            <input type="time" value={heureDebut} onChange={(e) => setHeureDebut(e.target.value)} className={inputDateClass} />
-                        </div>
-                        <div>
-                            <label className="config-form-label">Date fin</label>
-                            <input type="date" value={date_fin} onChange={(e) => setDateFin(e.target.value)} className={inputDateClass} />
-                        </div>
-                        <div>
-                            <label className="config-form-label">Heure fin</label>
-                            <input type="time" value={heureFin} onChange={(e) => setHeureFin(e.target.value)} className={inputDateClass} />
-                        </div>
-                        <button onClick={filtrer} className="config-btn config-btn-primary">
-                            <Filter className="w-4 h-4" /> Filtrer
+                    </div>
+                </section>
+            ) : null}
+
+            <div className="ev-surface">
+                <aside className={railOuvert ? 'ev-rail' : 'ev-rail is-collapsed'}>
+                    <div className="ev-rail-head">
+                        <span className="ev-rail-title">Filtres</span>
+                        <button
+                            type="button"
+                            className="ev-rail-toggle"
+                            onClick={() => setRailOuvert((ouvert) => !ouvert)}
+                            aria-label={railOuvert ? 'Replier les filtres' : 'Déplier les filtres'}
+                        >
+                            {railOuvert ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
                         </button>
-                        <ResetFiltreButton actif={!!filtresActifs} onClick={resetFilter} />
+                    </div>
+
+                    {railOuvert ? (
+                        <div className="ev-rail-body">
+                            <div className="ev-field">
+                                <span className="ev-label">Statut</span>
+                                <SelectClair
+                                    value={statut}
+                                    onChange={setStatut}
+                                    placeholder="Tous les statuts"
+                                    options={[{ value: '', label: 'Tous les statuts' }, ...statuts]}
+                                />
+                            </div>
+
+                            <div className="ev-field">
+                                <span className="ev-label">Date début</span>
+                                <input
+                                    type="date"
+                                    className="ev-input"
+                                    value={date_debut}
+                                    max={date_fin || undefined}
+                                    onChange={(e) => setDateDebut(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="ev-field">
+                                <span className="ev-label">Date fin</span>
+                                <input
+                                    type="date"
+                                    className="ev-input"
+                                    value={date_fin}
+                                    min={date_debut || undefined}
+                                    onChange={(e) => setDateFin(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="ev-actions">
+                                <button type="button" className="ev-btn ev-btn--primary" onClick={filtrer}>
+                                    Filtrer
+                                </button>
+                                <button type="button" className="ev-btn ev-btn--ghost" onClick={resetFilter}>
+                                    Réinitialiser
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                </aside>
+
+                <div className="ev-main">
+                    <div className="ev-toolbar">
+                        <span className="ev-label">
+                            {NF.format(total)} synchronisation{total > 1 ? 's' : ''}
+                        </span>
+                        <div className="ev-toolbar-right">
+                            <label className="ev-pagesize">
+                                Par page
+                                <div className="ev-pagesize-dd">
+                                    <SelectClair
+                                        value={showAll ? 'all' : pageSize}
+                                        options={[
+                                            { value: 5, label: '5' },
+                                            { value: 10, label: '10' },
+                                            { value: 'all', label: 'Tout' },
+                                        ]}
+                                        onChange={(valeur) => {
+                                            if (valeur === 'all') {
+                                                setShowAll(true);
+                                                setCurrentPage(1);
+                                            } else {
+                                                setShowAll(false);
+                                                setPageSize(Number(valeur));
+                                                setCurrentPage(1);
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    {error ? (
+                        <p className="ev-error">Impossible de charger les synchronisations.</p>
+                    ) : loading && liste.length === 0 ? (
+                        <TableSkeleton rows={6} />
+                    ) : liste.length === 0 ? (
+                        <EmptyState
+                            icon={RefreshCw}
+                            title="Aucune synchronisation"
+                            subtitle={filtresActifs
+                                ? 'Aucun résultat pour ces filtres.'
+                                : 'Aucune synchronisation n’a encore été enregistrée.'}
+                        />
+                    ) : (
+                        <GenericTable columns={colonnes} data={liste} />
+                    )}
+
+                    <div className="ev-foot">
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={currentPage <= 1}
+                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        >
+                            Précédent
+                        </button>
+                        <span>{currentPage} / {totalPages || 1}</span>
+                        <button
+                            type="button"
+                            className="ev-pill"
+                            disabled={currentPage >= totalPages || loading}
+                            onClick={() => setCurrentPage((p) => p + 1)}
+                        >
+                            Suivant
+                        </button>
                     </div>
                 </div>
-
-                {/* Historique */}
-                {loading && liste.length === 0 ? (
-                    <TableSkeleton />
-                ) : liste.length === 0 ? (
-                    <div className="empty-state">
-                        <RefreshCw className="empty-state-icon" />
-                        <p className="empty-state-title">Aucune synchronisation trouvée.</p>
-                        <p className="empty-state-subtitle">Aucune donnée de synchronisation n'est disponible.</p>
-                    </div>
-                ) : (
-                    <>
-                        <div className="section-header">
-                            <div>
-                                <h2 className="section-title">Liste des synchronisations</h2>
-                                <span className="section-count">{total} synchronisation(s)</span>
-                            </div>
-                        </div>
-                        <GenericTable columns={columns} data={liste} />
-                        <Pagination
-                            page={currentPage}
-                            pageSize={pageSize}
-                            totalPages={totalPages}
-                            total={total}
-                            loading={loading}
-                            showAll={showAll}
-                            onPageChange={setCurrentPage}
-                            onPageSizeChange={(size) => {
-                                if (size === 'all') {
-                                    setShowAll(true);
-                                    setCurrentPage(1);
-                                } else {
-                                    setShowAll(false);
-                                    setPageSize(size);
-                                    setCurrentPage(1);
-                                }
-                            }}
-                        />
-                    </>
-                )}
             </div>
-        </PageLayout>
+        </div>
     );
 }
 

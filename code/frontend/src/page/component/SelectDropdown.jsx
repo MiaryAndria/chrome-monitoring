@@ -61,8 +61,8 @@ function SelectDropdown({
                 onClick={() => setOpen(!open)}
                 className={`flex items-center gap-2 w-full min-w-[180px] px-3 py-1.5 rounded-xl text-sm border transition-all duration-200 cursor-pointer focus:outline-none ${
                     actif
-                        ? "bg-purple-500/15 text-purple-300 border-purple-500/40"
-                        : "bg-zinc-900/60 text-zinc-400 border-white/10 hover:bg-zinc-800/80"
+                        ? "bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)] border-[var(--sfi-teal-500)]"
+                        : "bg-[var(--sfi-surface-2)] text-[var(--sfi-slate)] border-[var(--sfi-line)] hover:bg-[var(--sfi-surface-2)]"
                 }`}
             >
                 <span className="flex-1 text-left truncate">{label}</span>
@@ -70,13 +70,13 @@ function SelectDropdown({
             </button>
 
             {open && (
-                <div className="absolute top-full left-0 mt-2 w-full max-h-48 overflow-y-auto p-1 rounded-xl bg-zinc-900/95 border border-white/10 shadow-xl z-[100]">
+                <div className="absolute top-full left-0 mt-2 w-full max-h-48 overflow-y-auto p-1 rounded-xl bg-[var(--sfi-surface-2)]/95 border border-[var(--sfi-line)] shadow-xl z-[100]">
 
                     {labelTous && (
                         <button
                             type="button"
                             onClick={() => choisir("")}
-                            className="w-full text-left px-3 py-2 rounded-lg text-xs text-zinc-400 hover:bg-white/5"
+                            className="w-full text-left px-3 py-2 rounded-lg text-xs text-[var(--sfi-slate)] hover:bg-[var(--sfi-surface-2)]"
                         >
                             {labelTous}
                         </button>
@@ -89,8 +89,8 @@ function SelectDropdown({
                             onClick={() => choisir(option.value)}
                             className={`w-full text-left px-3 py-2 rounded-lg text-xs ${
                                 String(value) === String(option.value)
-                                    ? "bg-purple-500/15 text-purple-300"
-                                    : "text-zinc-400 hover:bg-white/5"
+                                    ? "bg-[var(--sfi-info-bg)] text-[var(--sfi-teal-700)]"
+                                    : "text-[var(--sfi-slate)] hover:bg-[var(--sfi-surface-2)]"
                             }`}
                         >
                             {option.label}
@@ -98,7 +98,7 @@ function SelectDropdown({
                     ))}
 
                     {safeOptions.length === 0 && (
-                        <p className="text-xs text-zinc-600 text-center py-3">
+                        <p className="text-xs text-[var(--sfi-placeholder)] text-center py-3">
                             Aucune option
                         </p>
                     )}

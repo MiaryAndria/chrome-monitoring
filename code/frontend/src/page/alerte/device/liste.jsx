@@ -1,409 +1,336 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCircle2, BarChart3, Search, RefreshCw } from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
-import PageLayout from '../../../components/PageLayout';
-import GenericTable from '../../../components/GenericTable';
-import EmptyState from '../../../components/EmptyState';
-import TableSkeleton from '../../../components/skeletons/TableSkeleton';
-import { getListeAlertePage, getNombreAlerteType, getListeType, ALERTE_META } from '../../../fonction/alerteFonction';
-import '../../../css/liste.css';
-import '../../../css/configuration.css';
-import '../../../css/detail.css';
-import usePaginatedData from '../../../hooks/usePaginatedData';
-import useDebounce from '../../../hooks/useDebounce';
-import DateHeureFilter from '../../component/DateHeureFilter';
-import ResetFiltreButton from '../../component/ResetFiltreButton';
-import Pagination from '../../../components/Pagination';
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, Tag, Building2, User, List, LayoutGrid, Bell } from "lucide-react";
+import EmptyState from "../../../components/EmptyState";
+import GenericTable from "../../../components/GenericTable";
+import AlertesBento from "../../component/AlertesBento";
+import SelectClair from "../../component/SelectClair";
+import FilialeDropdown from "../../component/FilialeDropdown";
+import DateHeureFilter from "../../component/DateHeureFilter";
+import usePaginatedData from "../../../hooks/usePaginatedData";
+import { getListeAlertePage, getListeType } from "../../../fonction/alerteFonction";
+import { getListeFiliale } from "../../../fonction/filialeFonction";
+import { formatDateTime } from "../../../fonction/utils/util";
+import { ALERT_STYLES, alertFill } from "../../../styles/palette";
+import "../../../css/events.css";
+import "../../../css/alertes.css";
 
-function ListeDeviceAlerte() {
+const NF = new Intl.NumberFormat("fr-FR");
+const ALERT_INKS = ALERT_STYLES.map((s) => s.ink);
+
+function ListeAlerte() {
     const navigate = useNavigate();
+
+    const [search, setSearch] = useState("");
+    const [type, setType] = useState("TOUS");
+    const [filiale, setFiliale] = useState("");
+    const [utilisateurRecent, setUtilisateurRecent] = useState("");
+    const [applique, setApplique] = useState({ search: "", type: "TOUS", filiale: "", user: "" });
+
+    const [dateDebut, setDateDebut] = useState("");
+    const [heureDebut, setHeureDebut] = useState("00:00");
+    const [dateFin, setDateFin] = useState("");
+    const [heureFin, setHeureFin] = useState("23:59");
+    const [datetimeDebut, setDatetimeDebut] = useState("");
+    const [datetimeFin, setDatetimeFin] = useState("");
+
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [showAll, setShowAll] = useState(false);
-    const [search, setSearch] = useState('');
-    const debouncedSearch = useDebounce(search, 300);
-    const [type, setType] = useState([]);
-    const [stats, setStats] = useState({});
-    const [TypeFiltered, setTypeFiltered] = useState('');
-    const [dateDebut, setDateDebut] = useState('');
-    const [heureDebut, setHeureDebut] = useState('00:00');
-    const [dateFin, setDateFin] = useState('');
-    const [heureFin, setHeureFin] = useState('23:59');
-    const [datetimeDebutApplique, setDatetimeDebutApplique] = useState('');
-    const [datetimeFinApplique, setDatetimeFinApplique] = useState('');
-    const [erreurFiltreDate, setErreurFiltreDate] = useState('');
-    const [reloadKey, setReloadKey] = useState(0);
-    const [filiale, setFiliale] = useState('');
-    const [utilisateurRecent, setUtilisateurRecent] = useState('');
+    const [viewMode, setViewMode] = useState("grid");
+    const [railOuvert, setRailOuvert] = useState(true);
+    const [types, setTypes] = useState([]);
+    const [filiales, setFiliales] = useState([]);
+    const [statsTypes, setStatsTypes] = useState([]);
 
-    const { items: liste, total, totalPages, loading, error } = usePaginatedData(
-        getListeAlertePage,
-        showAll ? 1 : page,
-        showAll ? 10000 : pageSize,
-        { date_debut: datetimeDebutApplique || undefined, date_fin: datetimeFinApplique || undefined, type: TypeFiltered || undefined, search: debouncedSearch || undefined, filiale: filiale || undefined, utilisateur_recent: utilisateurRecent || undefined, refresh: reloadKey }
-    );
-
-    const getType = async () => {
+    const chargerTypes = async () => {
         try {
-            const response = await getListeType()
-            setType(response)
+            const d = await getListeType();
+            setTypes(d || []);
         } catch (e) {
-            console.log(e)
+            console.log(e);
         }
-    }
+    };
+
+    const chargerFiliales = async () => {
+        try {
+            const d = await getListeFiliale();
+            setFiliales(d || []);
+        } catch (e) {
+            console.log(e);
+        }
+    };
+
+    // Répartition par type : on parcourt toutes les pages pour que le total
+    // du bandeau et la somme des segments soient toujours égaux.
+    // Répartition par type : un appel minuscule par type (page_size = 1) et on
+    // ne lit que le champ `total`. Beaucoup plus rapide que de parcourir les
+    // milliers de lignes ; le résidu éventuel devient « AUTRES ».
+    const getValeursTypes = () => {
+        const valeurs = [];
+        for (const t of types) {
+            const valeur = typeof t === "string" ? t : (t && (t.type || t.nom)) || "";
+            if (valeur) valeurs.push(valeur);
+        }
+        return valeurs;
+    };
+
+    // Types à compter : celui choisi dans le filtre, sinon tous
+    const getCibles = () => {
+        if (applique.type !== "TOUS") return [applique.type];
+        return getValeursTypes();
+    };
+
+    // Filtres communs à toutes les requêtes
+    const getFiltresBase = () => ({
+        page: 1,
+        page_size: 1,
+        date_debut: datetimeDebut || undefined,
+        date_fin: datetimeFin || undefined,
+        search: applique.search || undefined,
+        filiale: applique.filiale || undefined,
+        utilisateur_recent: applique.user || undefined,
+    });
+
+    // Nombre d'alertes pour un type
+    const compterParType = async (typeAlerte) => {
+        const reponse = await getListeAlertePage({ ...getFiltresBase(), type: typeAlerte });
+        return Number(reponse?.total) || 0;
+    };
 
     const chargerStats = async () => {
-        const resultat = {};
-        await Promise.all(type.map(async (t) => {
-            resultat[t.type] = await getNombreAlerteType(
-                t.type, 1, datetimeDebutApplique || undefined, datetimeFinApplique || undefined
-            );
-        }));
-        setStats(resultat);
-    }
+        try {
+            setStatsTypes([]);
+            const cibles = getCibles();
+            if (!cibles.length) return;
 
-    const filtrerByDate = () => {
-        setErreurFiltreDate('');
-        if (!dateDebut && !dateFin) {
-            setDatetimeDebutApplique('');
-            setDatetimeFinApplique('');
-            setPage(1);
-            return;
+            const stats = [];
+            for (const typeAlerte of cibles) {
+                const value = await compterParType(typeAlerte);
+                if (value > 0) {
+                    stats.push({ label: String(typeAlerte).replace("ALERTE_", ""), value });
+                }
+            }
+            setStatsTypes(stats);
+        } catch (e) {
+            console.log(e);
         }
-        setDatetimeDebutApplique(dateDebut ? `${dateDebut}T${heureDebut || '00:00'}:00` : '');
-        setDatetimeFinApplique(dateFin ? `${dateFin}T${heureFin || '23:59'}:59` : '');
-        setPage(1);
     };
-
-    const resetDate = () => {
-        setErreurFiltreDate('');
-        setDateDebut('');
-        setHeureDebut('00:00');
-        setDateFin('');
-        setHeureFin('23:59');
-        setDatetimeDebutApplique('');
-        setDatetimeFinApplique('');
-    };
-
-    const reinitialiserFiltres = () => {
-        resetDate();
-        setTypeFiltered('');
-        setSearch('');
-        setPage(1);
-    };
-    // Un changement de filtre repart en page 1 (le hook refetch tout seul).
-    const filtresActifs = TypeFiltered !== "" || search !== "" || filiale !== "" || utilisateurRecent !== "" || !!datetimeDebutApplique || !!datetimeFinApplique;
-
-    const totalActives = Number(total) || 0;
-
-    const statsParType = [];
-    for (const t of type) {
-        const valeur = Number(stats[t.type]) || 0;
-        const meta = ALERTE_META[t.type];
-        if (meta && valeur > 0) {
-            statsParType.push({ type: t.type, ...meta, value: valeur });
-        }
-    }
-
-    const donutData = [];
-    for (const s of statsParType) {
-        if (TypeFiltered && s.type !== TypeFiltered || s.value <= 0) {
-            continue;
-        } else if (s.value === 0) {
-            continue;
-        }
-        donutData.push({ name: s.label, value: s.value, color: s.color });
-    }
-
-    const columns = [
-        {
-            header: 'Numéro de série',
-            className: 'w-[20%]',
-            render: (a) =>
-                <div className="flex gap-2">
-                    <button onClick={() => navigate(`/device/${a.id_device}`)} className="px-3 py-1.5 text-xs font-semibold text-zinc-300 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl transition-all">
-                        <div><span className="font-mono font-bold text-zinc-100">{a.serial_number}</span></div>
-                    </button>
-                </div>
-        },
-        {
-            header: 'Type',
-            className: 'w-[14%]',
-            render: (a) => (
-                <span className="text-xs font-bold uppercase text-amber-400">
-                    {a.type?.replace('ALERTE_', '')}
-                </span>
-            ),
-        },
-        {
-            header: 'Utilisateur',
-            className: 'w-[22%]',
-            render: (a) => <span className="text-zinc-300">{a.utilisateur_recent ?? '—'}</span>,
-        },
-        {
-            header: 'Message',
-            className: 'w-[26%]',
-            render: (a) => <span className="text-zinc-400 text-xs">{a.message ?? '—'}</span>,
-        },
-        {
-            header: 'Date',
-            className: 'w-[18%] text-right',
-            render: (a) => a.date ? (
-                <span className="text-zinc-400 text-xs font-mono">
-                    <span className="block">{new Date(a.date).toLocaleDateString('fr-FR')}</span>
-                    <span className="block">{new Date(a.date).toLocaleTimeString('fr-FR')}</span>
-                </span>
-            ) : <span className="text-zinc-500">-</span>,
-        },
-    ];
 
     useEffect(() => {
-        getType();
+        chargerTypes();
+        chargerFiliales();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
-        if (type.length > 0) {
-            chargerStats();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [type, datetimeDebutApplique, datetimeFinApplique]);
+        chargerStats();
+    }, [types, datetimeDebut, datetimeFin, applique.search, applique.filiale, applique.user, applique.type]);
 
-    useEffect(() => {
+    const filtres = {
+        date_debut: datetimeDebut || undefined,
+        date_fin: datetimeFin || undefined,
+        type: applique.type !== "TOUS" ? applique.type : undefined,
+        search: applique.search || undefined,
+        filiale: applique.filiale || undefined,
+        utilisateur_recent: applique.user || undefined,
+    };
+
+    const { items: alertes, total, totalPages, loading, error } = usePaginatedData(
+        getListeAlertePage,
+        showAll ? 1 : page,
+        showAll ? 10000 : pageSize,
+        filtres
+    );
+
+    const parType = useMemo(() => {
+        const base = [...statsTypes];
+        const somme = base.reduce((acc, p) => acc + p.value, 0);
+        const reste = Math.max(0, (total || 0) - somme);
+        if (reste > 0) base.push({ label: "AUTRES", value: reste });
+        return base
+            .sort((a, b) => b.value - a.value)
+            .map((p) => ({ ...p, color: alertFill(p.label) }));
+    }, [statsTypes, total]);
+
+    const colonnes = useMemo(() => [
+        { header: "Type", render: (a) => <strong>{String(a.type || "—").replace("ALERTE_", "")}</strong> },
+        { header: "Série", render: (a) => <span>{a.serial_number || "—"}</span> },
+        { header: "Utilisateur", render: (a) => <span>{a.utilisateur_recent || "utilisateur inconnu"}</span> },
+        { header: "Date", render: (a) => <span>{formatDateTime(a.date)}</span> },
+        {
+            header: "Appareil",
+            render: (a) => (
+                <button type="button" className="ev-action" style={{ height: 26 }} onClick={() => navigate(`/device/${a.id_device}`)}>
+                    Voir
+                </button>
+            ),
+        },
+    ], [navigate]);
+
+    const appliquer = () => {
+        setApplique({ search, type, filiale, user: utilisateurRecent });
         setPage(1);
-    }, [search, TypeFiltered, datetimeDebutApplique, datetimeFinApplique]);
+    };
 
-    useEffect(() => {
-        if (error) {
-            setErreurFiltreDate(error?.response?.data?.error || error?.response?.data?.detail || '');
-        }
-    }, [error]);
+    const filtrerDates = () => {
+        setDatetimeDebut(dateDebut ? `${dateDebut}T${heureDebut || "00:00"}:00` : "");
+        setDatetimeFin(dateFin ? `${dateFin}T${heureFin || "23:59"}:59` : "");
+        setPage(1);
+    };
+
+    const reinitialiser = () => {
+        setSearch("");
+        setType("TOUS");
+        setFiliale("");
+        setUtilisateurRecent("");
+        setDateDebut("");
+        setHeureDebut("00:00");
+        setDateFin("");
+        setHeureFin("23:59");
+        setDatetimeDebut("");
+        setDatetimeFin("");
+        setApplique({ search: "", type: "TOUS", filiale: "", user: "" });
+        setPage(1);
+    };
 
     return (
-        <PageLayout
-            title="Alertes des appareils"
-            subtitle="Alertes actives (filtrables par date)"
-            titleIcon={Bell}
-            headerRight={
-                <button
-                    onClick={() => navigate('/alerte/device/resolue')}
-                    className="config-btn config-btn-ghost"
-                >
-                    <CheckCircle2 className="w-4 h-4" /> Voir les résolues
-                </button>
-            }
-        >
-            <div className="space-y-6">
-                <div className="glass-panel rounded-2xl p-5 space-y-4 relative z-50">
-                    <div className="relative max-w-md">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                        <input
-                            type="text"
-                            placeholder="Rechercher par numéro de série…"
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/20 transition-all"
-                        />
+        <div className="ev">
+            <AlertesBento
+                label="Nombre total d’alertes actives"
+                total={total || 0}
+                segments={parType}
+            />
+
+            <div className="ev-surface">
+                <aside className={railOuvert ? "ev-rail" : "ev-rail is-collapsed"}>
+                    <div className="ev-rail-head">
+                        <span className="ev-rail-title">Filtres</span>
+                        <button type="button" className="ev-rail-toggle" onClick={() => setRailOuvert((o) => !o)}>
+                            {railOuvert ? "‹" : "»"}
+                        </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider">Filiale :</span>
-                        <input
-                            type="text"
-                            placeholder="Filiale…"
-                            value={filiale}
-                            onChange={(e) => setFiliale(e.target.value)}
-                            className="w-56 px-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/20 transition-all"
-                        />
-                        <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider">Utilisateur récent :</span>
-                        <div className="relative w-64">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                            <input
-                                type="text"
-                                placeholder="Rechercher un utilisateur (email)…"
-                                value={utilisateurRecent}
-                                onChange={(e) => setUtilisateurRecent(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/60 border border-white/10 text-zinc-200 text-sm placeholder-zinc-500 focus:outline-none focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/20 transition-all"
-                            />
-                        </div>
-                    </div>
-
-                    <DateHeureFilter
-                        dateDebut={dateDebut}
-                        heureDebut={heureDebut}
-                        dateFin={dateFin}
-                        heureFin={heureFin}
-                        setDateDebut={setDateDebut}
-                        setHeureDebut={setHeureDebut}
-                        setDateFin={setDateFin}
-                        setHeureFin={setHeureFin}
-                        onFilter={filtrerByDate}
-                        onReset={resetDate}
-                    />
-                    {erreurFiltreDate && (
-                        <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg">
-                            {erreurFiltreDate}
-                        </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wider">Type :</span>
-                        {[{ id: 'tous', type: '' }, ...type].map((t) => {
-                            const value = t.type || '';
-                            const label = value ? value.replace('ALERTE_', '') : 'Tous';
-                            return (
-                                <button
-                                    key={t.id}
-                                    onClick={() => setTypeFiltered(value)}
-                                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all duration-200 cursor-pointer ${TypeFiltered === value
-                                        ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/40 shadow-[0_0_12px_rgba(6,182,212,0.15)]"
-                                        : "bg-zinc-900/60 text-zinc-400 border-white/10 hover:bg-zinc-800/80 hover:text-zinc-300 hover:border-white/15"
-                                        }`}
-                                >
-                                    {label}
-                                </button>
-                            );
-                        })}
-
-                        <ResetFiltreButton actif={filtresActifs} onClick={reinitialiserFiltres} />
-                    </div>
-                </div>
-
-                {loading && liste.length === 0 ? (
-                    <TableSkeleton />
-                ) : !liste || liste.length === 0 ? (
-                    <EmptyState
-                        icon={Bell}
-                        title={error ? "Impossible de charger les alertes" : "Aucune alerte trouvée"}
-                        subtitle={error
-                            ? "Une erreur est survenue lors du chargement. Vérifiez la connexion puis réessayez."
-                            : (filtresActifs ? "Aucun résultat pour ces filtres. Essayez de les réinitialiser." : "Aucune alerte active pour le moment.")}
-                        action={
-                            <div className="flex flex-wrap justify-center gap-2">
-                                {filtresActifs && (
-                                    <button type="button" onClick={reinitialiserFiltres} className="config-btn config-btn-ghost text-xs">
-                                        Réinitialiser les filtres
-                                    </button>
-                                )}
-                                <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="config-btn config-btn-primary text-xs flex items-center gap-1.5">
-                                    <RefreshCw className="w-3.5 h-3.5" /> Actualiser
-                                </button>
+                    {railOuvert ? (
+                        <div className="ev-rail-body">
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico"><Search size={11} /> Recherche</span>
+                                <input className="ev-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="numéro de série, message" />
                             </div>
-                        }
-                    />
-                ) : (
-                    <>
-                        <div className="section-header">
-                            <div>
-                                <h2 className="section-title">Liste des alertes</h2>
-                                <span className="section-count">{liste.length} alerte(s)</span>
+
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico"><Tag size={11} /> Type</span>
+                                <SelectClair
+                                    value={type}
+                                    placeholder="Tous"
+                                    onChange={setType}
+                                    options={[
+                                        { value: "TOUS", label: "Tous" },
+                                        ...types.map((t) => {
+                                            const v = typeof t === "string" ? t : (t && (t.type || t.nom)) || "";
+                                            return { value: v, label: String(v).replace("ALERTE_", "") };
+                                        }),
+                                    ]}
+                                />
+                            </div>
+
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico"><Building2 size={11} /> Filiale</span>
+                                <FilialeDropdown listeFiliales={filiales} filiale={filiale} setFiliale={setFiliale} />
+                            </div>
+
+                            <div className="ev-field">
+                                <span className="ev-label ev-label--ico"><User size={11} /> Utilisateur récent</span>
+                                <input className="ev-input" value={utilisateurRecent} onChange={(e) => setUtilisateurRecent(e.target.value)} placeholder="adresse email" />
+                            </div>
+
+                            <div className="ev-datehide">
+                                <DateHeureFilter
+                                    dateDebut={dateDebut} heureDebut={heureDebut} dateFin={dateFin} heureFin={heureFin}
+                                    setDateDebut={setDateDebut} setHeureDebut={setHeureDebut}
+                                    setDateFin={setDateFin} setHeureFin={setHeureFin}
+                                    onFilter={filtrerDates}
+                                />
+                            </div>
+
+                            <div className="ev-actions">
+                                <button type="button" className="ev-btn ev-btn--primary" onClick={() => { appliquer(); filtrerDates(); }}>Filtrer</button>
+                                <button type="button" className="ev-btn ev-btn--ghost" onClick={reinitialiser}>Réinitialiser</button>
                             </div>
                         </div>
-                        <GenericTable columns={columns} data={liste} />
-                    </>
-                )}
+                    ) : null}
+                </aside>
 
-                <div className="telemetry-panel">
-                    <div className="flex items-center gap-2 mb-4">
-                        <BarChart3 className="w-4 h-4 text-cyan-400" />
-                        <span className="text-sm font-semibold text-zinc-200">Statistiques des alertes actives</span>
-                        <span className="text-[10px] text-zinc-500 ml-auto">
-                            {datetimeDebutApplique || datetimeFinApplique ? 'Période filtrée' : 'Toutes périodes'}
-                        </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                        <div className="stat-card">
-                            <div className="flex items-center gap-2 text-zinc-400">
-                                <Bell className="w-4 h-4" />
-                                <span className="text-[10px] uppercase tracking-wider font-semibold">Total</span>
+                <div className="ev-main">
+                    <div className="ev-toolbar">
+                        <span className="ev-label">{NF.format(total || 0)} alerte(s) active(s)</span>
+                        <div className="ev-toolbar-right">
+                            <button type="button" className="ev-pill" onClick={() => navigate("/alerte/device/resolue")}>Voir résolues</button>
+                            <div className="ev-seg">
+                                <button type="button" className={viewMode === "table" ? "ev-seg-btn is-active" : "ev-seg-btn"} onClick={() => setViewMode("table")}><List size={13} /></button>
+                                <button type="button" className={viewMode === "grid" ? "ev-seg-btn is-active" : "ev-seg-btn"} onClick={() => setViewMode("grid")}><LayoutGrid size={13} /></button>
                             </div>
-                            <span className="text-2xl font-bold text-zinc-100">{totalActives}</span>
-                        </div>
-                        {statsParType.map(({ label, value, text, Icon }) => (
-                            <div key={label} className="stat-card">
-                                <div className="flex items-center gap-2 text-zinc-400">
-                                    <Icon className={`w-4 h-4 ${text}`} />
-                                    <span className="text-[10px] uppercase tracking-wider font-semibold">{label}</span>
+                            <label className="ev-pagesize">
+                                Par page
+                                <div className="ev-pagesize-dd">
+                                    <SelectClair
+                                        value={showAll ? "all" : pageSize}
+                                        options={[{ value: 5, label: "5" }, { value: 10, label: "10" }, { value: "all", label: "Tout" }]}
+                                        onChange={(v) => {
+                                            if (v === "all") setShowAll(true);
+                                            else { setShowAll(false); setPageSize(Number(v)); }
+                                            setPage(1);
+                                        }}
+                                    />
                                 </div>
-                                <span className={`text-2xl font-bold ${text}`}>{value}</span>
-                            </div>
-                        ))}
+                            </label>
+                        </div>
                     </div>
 
-                    {totalActives > 0 ? (
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-8">
-                            <div className="relative h-60 w-60 shrink-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <Pie
-                                            data={donutData}
-                                            dataKey="value"
-                                            nameKey="name"
-                                            cx="50%"
-                                            cy="50%"
-                                            innerRadius={58}
-                                            outerRadius={88}
-                                            paddingAngle={3}
-                                            stroke="none"
-                                        >
-                                            {donutData.map((d) => (
-                                                <Cell key={d.name} fill={d.color} />
-                                            ))}
-                                        </Pie>
-                                        <RechartsTooltip
-                                            contentStyle={{ backgroundColor: 'rgba(24, 24, 32, 0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}
-                                            itemStyle={{ color: '#e4e4e7' }}
-                                            formatter={(val, name) => [val, name]}
-                                        />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                    <span className="text-2xl font-bold text-zinc-100">{totalActives}</span>
-                                    <span className="text-[10px] uppercase tracking-wider text-zinc-500">Alertes</span>
-                                </div>
-                            </div>
-
-                            <ul className="w-full max-w-xs shrink-0 space-y-3">
-                                {donutData.map((d) => {
-                                    const pct = totalActives > 0 ? Math.round((d.value / totalActives) * 100) : 0;
-                                    return (
-                                        <li key={d.name} className="flex items-center gap-3 text-xs">
-                                            <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: d.color }} />
-                                            <span className="text-zinc-300 flex-1">{d.name}</span>
-                                            <span className="text-zinc-400 font-semibold tabular-nums">{d.value}</span>
-                                            <span className="text-zinc-500 w-10 text-right tabular-nums">{pct}%</span>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
+                    {error ? (
+                        <EmptyState icon={Bell} title="Impossible de charger les alertes." />
+                    ) : viewMode === "table" ? (
+                        <GenericTable columns={colonnes} data={alertes} />
                     ) : (
-                        <p className="text-xs text-zinc-500">Aucune alerte active sur cette période.</p>
+                        <div className="ev-grid">
+                            {alertes.map((a) => {
+                                const label = String(a.type || "ALERTE").replace("ALERTE_", "");
+                                const idx = Math.max(0, parType.findIndex((p) => p.label === label));
+                                const color = ALERT_INKS[idx % ALERT_INKS.length];
+                                return (
+                                    <article className="ev-card" key={a.id}>
+                                        <div className="ev-card-top">
+                                            <span className="ev-card-title" style={{ color }}>{label}</span>
+                                            <span className="ev-badge">Active</span>
+                                        </div>
+                                        <span className="ev-serial">{a.serial_number || "—"}</span>
+                                        <dl className="ev-meta">
+                                            <dt>Utilisateur</dt><dd>{a.utilisateur_recent || "inconnu"}</dd>
+                                            <dt>Date</dt><dd>{formatDateTime(a.date)}</dd>
+                                            <dt>Message</dt><dd>{a.message || "—"}</dd>
+                                        </dl>
+                                        <button type="button" className="ev-action" onClick={() => navigate(`/device/${a.id_device}`)}>
+                                            Voir l’appareil →
+                                        </button>
+                                    </article>
+                                );
+                            })}
+                        </div>
                     )}
+
+                    {!loading && total === 0 ? (
+                        <EmptyState icon={Bell} title="Aucune alerte active" subtitle="Aucun résultat pour ces filtres." />
+                    ) : null}
+
+                    <div className="ev-foot">
+                        <button type="button" className="ev-pill" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Précédent</button>
+                        <span>{page} / {totalPages || 1}</span>
+                        <button type="button" className="ev-pill" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Suivant</button>
+                    </div>
                 </div>
             </div>
-            <Pagination
-                page={page}
-                pageSize={pageSize}
-                totalPages={totalPages}
-                total={total}
-                loading={loading}
-                showAll={showAll}
-                onPageChange={setPage}
-                onPageSizeChange={(size) => {
-                    if (size === 'all') {
-                        setShowAll(true);
-                        setPage(1);
-                    } else {
-                        setShowAll(false);
-                        setPageSize(size);
-                        setPage(1);
-                    }
-                }}
-            />
-        </PageLayout>
+        </div>
     );
 }
 
-export default ListeDeviceAlerte;
+export default ListeAlerte;

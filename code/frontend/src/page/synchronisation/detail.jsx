@@ -1,99 +1,242 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
-import { getDetailSynchronisation } from '../../fonction/synchronisationFonction';
-import PageLayout from '../../components/PageLayout';
-import '../../css/liste.css';
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { getDetailSynchronisation } from "../../fonction/synchronisationFonction";
+import { formatDateTime, formatSecondes, tonStatut } from "../../fonction/utils/util";
+import "../../css/events.css";
+import "../../css/synchronisation.css";
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleString('fr-FR') : '-');
+const NF = new Intl.NumberFormat("fr-FR");
+
+const ETAPES = [
+    { key: "google_total_parallele", label: "Récupération données depuis Google" },
+    { key: "db_telemetrie", label: "Telemetry device" },
+    { key: "db_evenements", label: "Telemetry événements" },
+];
+
 
 function DetailSynchronisation() {
     const { id } = useParams();
     const navigate = useNavigate();
     const [detail, setDetail] = useState(null);
+    const [chargement, setChargement] = useState(true);
+    const [erreur, setErreur] = useState("");
+
+    const chargerDetail = async () => {
+        setChargement(true);
+        setErreur("");
+        try {
+            const data = await getDetailSynchronisation(id);
+            setDetail(data || null);
+        } catch (e) {
+            setErreur(
+                e?.response?.data?.error
+                || e?.response?.data?.detail
+                || "Synchronisation introuvable."
+            );
+        } finally {
+            setChargement(false);
+        }
+    };
 
     useEffect(() => {
-        getDetailSynchronisation(id).then(setDetail);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        chargerDetail();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id]);
 
-    if (!detail) {
-        return <div className="text-zinc-400 p-6">Chargement…</div>;
+    if (chargement) {
+        return (
+            <div className="ev syd-page">
+                <div className="syd-shell">
+                    <div className="syd-card syd-state">Chargement de la synchronisation…</div>
+                </div>
+            </div>
+        );
+    }
+
+    if (erreur || !detail) {
+        return (
+            <div className="ev syd-page">
+                <div className="syd-shell">
+                    <div className="syd-card syd-state">{erreur || "Synchronisation introuvable."}</div>
+                </div>
+            </div>
+        );
     }
 
     const journal = detail.journal || {};
+    const compteurs = journal.compteurs || {};
+    const erreurs = Array.isArray(journal.erreurs) ? journal.erreurs : [];
+    const logs = Array.isArray(journal.logs) ? journal.logs : [];
+    const etapes = journal.etapes_s || {};
+    const duree = journal.duree_totale_s ?? detail.duree_s;
+    const statut = String(detail.statut || "").toUpperCase() || "—";
+    const ton = tonStatut(statut);
+    const entreesCompteurs = Object.entries(compteurs);
+    const getEtapesAffichees = () => {
+        const resultat = [];
+        for (const etape of ETAPES) {
+            resultat.push({ ...etape, valeur: etapes[etape.key] });
+        }
+        return resultat;
+    };
+
+    // Vrai si la clé fait partie des étapes connues
+    const estEtapeConnue = (cle) => {
+        for (const etape of ETAPES) {
+            if (etape.key === cle) return true;
+        }
+        return false;
+    };
+
+    // Étapes présentes dans le journal mais absentes de la liste connue
+    const getAutresEtapes = () => {
+        const resultat = [];
+        for (const [cle, valeur] of Object.entries(etapes)) {
+            if (estEtapeConnue(cle)) continue;
+            resultat.push({
+                key: cle,
+                label: cle.replace(/_/g, " "),
+                valeur,
+            });
+        }
+        return resultat;
+    };
+
+    const etapesAffichees = getEtapesAffichees();
+    const autresEtapes = getAutresEtapes();
 
     return (
-        <PageLayout
-            title={`Synchronisation #${detail.id}`}
-            subtitle="Détails, journal et logs de la synchronisation"
-            titleIcon={RefreshCw}
-        >
-            <div className="space-y-6">
+        <div className="ev syd-page">
+            <div className="syd-shell">
                 <button
-                    onClick={() => navigate(-1)}
-                    className="flex items-center gap-2 text-zinc-400 hover:text-zinc-100 text-sm"
+                    type="button"
+                    className="syd-back"
+                    onClick={() => navigate("/liste/synchronisation")}
                 >
-                    <ArrowLeft className="w-4 h-4" /> Retour
+                    <ArrowLeft size={15} /> Retour
                 </button>
 
-                <div className="glass-panel rounded-2xl p-5 grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
-                    <div><span className="text-zinc-500">Source</span><br />{detail.source}</div>
-                    <div><span className="text-zinc-500">Statut</span><br />{detail.statut}</div>
-                    <div><span className="text-zinc-500">Durée</span><br />{detail.duree_s != null ? `${Number(detail.duree_s).toFixed(1)} s` : '-'}</div>
-                    <div><span className="text-zinc-500">Date début</span><br />{fmtDate(detail.date_debut)}</div>
-                    <div><span className="text-zinc-500">Date fin</span><br />{fmtDate(detail.date_fin)}</div>
-                    <div><span className="text-zinc-500">Lignes</span><br />{detail.nb_lignes}</div>
-                    <div><span className="text-zinc-500">Fenêtre début</span><br />{fmtDate(detail.fenetre_debut)}</div>
-                    <div><span className="text-zinc-500">Fenêtre fin</span><br />{fmtDate(detail.fenetre_fin)}</div>
-                </div>
+                <section className="syd-bento">
+                    <header className="syd-head">
+                        <div className="syd-head-top">
+                            <h1 className="syd-title">
+                                Synchronisation <span>#{detail.id}</span>
+                            </h1>
+                            <span className={`syd-status is-${ton}`}>{statut}</span>
+                        </div>
 
-                <div className="glass-panel rounded-2xl p-5">
-                    <h4 className="text-sm font-semibold text-zinc-200 mb-2">Compteurs</h4>
-                    <pre className="text-[11px] bg-black/30 rounded-lg p-3 overflow-x-auto text-cyan-300">
-{JSON.stringify(journal.compteurs || {}, null, 2)}
-                    </pre>
-                </div>
-
-                <div className="glass-panel rounded-2xl p-5">
-                    <h4 className="text-sm font-semibold text-zinc-200 mb-2">Durées par étape (s)</h4>
-                    <pre className="text-[11px] bg-black/30 rounded-lg p-3 overflow-x-auto text-zinc-300">
-{JSON.stringify(journal.etapes_s || {}, null, 2)}
-                    </pre>
-                </div>
-
-                <div className="glass-panel rounded-2xl p-5">
-                    <h4 className="text-sm font-semibold text-zinc-200 mb-2 flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-400" />
-                        Erreurs ({(journal.erreurs || []).length})
-                    </h4>
-                    {(journal.erreurs || []).length === 0 ? (
-                        <p className="text-xs text-emerald-400 flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Aucune erreur
-                        </p>
-                    ) : (
-                        (journal.erreurs || []).map((err, i) => (
-                            <div key={i} className="text-[11px] bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 text-red-300 mb-1">
-                                <span className="font-semibold">[{err.etape}]</span>
-                                {err.reference ? ` ${err.reference} —` : ''} {err.message}
+                        <div className="syd-meta">
+                            <div className="syd-meta-item">
+                                <span>Source</span>
+                                <strong>{detail.source || "—"}</strong>
                             </div>
-                        ))
-                    )}
-                </div>
+                            <div className="syd-meta-item">
+                                <span>Fenêtre début</span>
+                                <strong>{formatDateTime(detail.fenetre_debut)}</strong>
+                            </div>
+                            <div className="syd-meta-item">
+                                <span>Lignes</span>
+                                <strong>{NF.format(detail.nb_lignes || 0)} lignes</strong>
+                            </div>
+                            <div className="syd-meta-item">
+                                <span>Fenêtre fin</span>
+                                <strong>{formatDateTime(detail.fenetre_fin)}</strong>
+                            </div>
+                        </div>
+                    </header>
 
-                <div className="glass-panel rounded-2xl p-5">
-                    <h4 className="text-sm font-semibold text-zinc-200 mb-2">Logs ({(journal.logs || []).length})</h4>
-                    <pre className="text-[11px] bg-black/40 rounded-lg p-3 max-h-80 overflow-auto text-zinc-400 whitespace-pre-wrap">
-{(journal.logs || []).map((l) => `${l.ts} [${l.niveau}] ${l.message}`).join('\n') || 'Aucun log'}
-                    </pre>
-                </div>
+                    <div className="syd-body">
+                        <div className="syd-grid-two">
+                            <section className="syd-cell syd-dates">
+                                <div className="syd-dates-top">
+                                    <div className="syd-date-item">
+                                        <span>Date début</span>
+                                        <strong>{formatDateTime(detail.date_debut)}</strong>
+                                    </div>
+                                    <div className="syd-date-item">
+                                        <span>Date fin</span>
+                                        <strong>{formatDateTime(detail.date_fin)}</strong>
+                                    </div>
+                                </div>
+                                <div className="syd-duration">
+                                    <span>Durée</span>
+                                    <strong>{formatSecondes(duree)}</strong>
+                                </div>
+                            </section>
 
-                {detail.message && (
-                    <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-                        {detail.message}
+                            <section className="syd-cell syd-steps-cell">
+                                <h2 className="syd-card-title">Durée(s) par étape</h2>
+                                <ul className="syd-steps">
+                                    {[...etapesAffichees, ...autresEtapes].map((etape) => (
+                                        <li key={etape.key} className="syd-step">
+                                            <span>{etape.label}</span>
+                                            <strong>{formatSecondes(etape.valeur)}</strong>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        </div>
+
+                        <div className="syd-grid-three">
+                            <section className="syd-cell">
+                                <h2 className="syd-card-title">Compteurs</h2>
+                                {entreesCompteurs.length === 0 ? (
+                                    <p className="syd-empty">Aucune donnée disponible</p>
+                                ) : (
+                                    <ul className="syd-kv">
+                                        {entreesCompteurs.map(([cle, valeur]) => (
+                                            <li key={cle}>
+                                                <span>{cle}</span>
+                                                <strong>{String(valeur)}</strong>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+
+                            <section className="syd-cell">
+                                <h2 className="syd-card-title">Erreurs ({erreurs.length})</h2>
+                                {erreurs.length === 0 ? (
+                                    <p className="syd-empty">Aucune erreur</p>
+                                ) : (
+                                    <ul className="syd-errors">
+                                        {erreurs.map((err, index) => (
+                                            <li key={index}>
+                                                <strong>{err.etape || "—"}</strong>
+                                                <span>{err.message || "—"}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+
+                            <section className="syd-cell">
+                                <h2 className="syd-card-title">Logs ({logs.length})</h2>
+                                {logs.length === 0 ? (
+                                    <p className="syd-empty">Aucune donnée de log disponible</p>
+                                ) : (
+                                    <ul className="syd-logs">
+                                        {logs.map((log, index) => (
+                                            <li key={index}>
+                                                <span>{formatDateTime(log.ts)}</span>
+                                                <em>{log.niveau || "INFO"}</em>
+                                                <p>{log.message || "—"}</p>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+                        </div>
                     </div>
-                )}
+
+                    {detail.message ? (
+                        <p className="syd-message">{detail.message}</p>
+                    ) : null}
+                </section>
             </div>
-        </PageLayout>
+        </div>
     );
 }
 

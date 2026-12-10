@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { GetMe } from '../fonction/userFonction';
 import AIAssistantButton from './AIAssistantButton';
 
 export default function ProtectedRoute() {
+    const { pathname } = useLocation();
     const [checking, setChecking] = useState(true);
     const [authenticated, setAuthenticated] = useState(false);
 
@@ -14,7 +15,7 @@ export default function ProtectedRoute() {
             try {
                 await GetMe();
                 if (actif) setAuthenticated(true);
-            } catch (e) {
+            } catch {
                 if (actif) setAuthenticated(false);
             } finally {
                 if (actif) setChecking(false);
@@ -30,7 +31,7 @@ export default function ProtectedRoute() {
 
     if (checking) {
         return (
-            <div className="flex min-h-screen items-center justify-center bg-[#050508] text-sm text-zinc-400">
+            <div className="flex min-h-screen items-center justify-center bg-[var(--sfi-bg)] text-sm text-[var(--sfi-slate)]">
                 Chargement…
             </div>
         );
@@ -40,10 +41,12 @@ export default function ProtectedRoute() {
         return <Navigate to="/login" replace />;
     }
 
+    const avecAssistant = !/^\/event\/(?!resolue)/.test(pathname);
+
     return (
         <>
             <Outlet />
-            <AIAssistantButton />
+            {avecAssistant && <AIAssistantButton />}
         </>
     );
 }
