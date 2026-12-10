@@ -501,3 +501,16 @@
   margin-left: 0;
 }
 
+/* Filet de sécurité : dans une colonne flex à hauteur contrainte, un enfant
+   défilant (`overflow-x: auto`) perd sa hauteur automatique et peut s'écraser
+   à 0 px → le bandeau s'affiche mais la liste paraît vide (bug visible
+   uniquement en mise en page bureau, la version mobile passant en colonne).
+   Le tableau garde donc toujours sa hauteur de contenu. */
+.ad-list .ev-main {
+  min-height: 0;
+}
+
+.ad-list .ad-table-wrap {
+  flex: 0 0 auto;
+}
+
