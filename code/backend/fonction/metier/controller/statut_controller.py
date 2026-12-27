@@ -1,6 +1,7 @@
 from typing import List
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
+from backend.core.security import require_admin
 from backend.exceptions import NotFoundError
 from backend.fonction.metier.models.statut import StatutData, StatutPageResponse, statutResponse
 from backend.fonction.metier.service.statut_service import (
@@ -20,7 +21,7 @@ def getStats():
 
 
 @router.get("/liste/all", response_model=List[statutResponse])
-def get_liste_all():
+def get_liste_all(current_user: dict = Depends(require_admin)):
     return getListeStatutAll()
 
 
@@ -28,12 +29,13 @@ def get_liste_all():
 def get_liste_page(
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=10000),
+    current_user: dict = Depends(require_admin),
 ):
     return getStatutsPage(page, page_size)
 
 
 @router.get("/{id}", response_model=statutResponse)
-def get_detail(id: int):
+def get_detail(id: int, current_user: dict = Depends(require_admin)):
     statut = getDetailStatut(id)
     if statut is None:
         raise NotFoundError("Statut introuvable")
@@ -41,6 +43,6 @@ def get_detail(id: int):
 
 
 @router.put("/{id}/update")
-def update_statut(id: int, data: StatutData):
+def update_statut(id: int, data: StatutData, current_user: dict = Depends(require_admin)):
     UpdateStatut(id, data.nom)
     return {"message": "Statut mis à jour"}

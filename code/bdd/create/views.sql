@@ -1,161 +1,125 @@
 -- ============================================================
--- VIEWS — Monitoring ChromeOS & Imprimantes
--- Source unique des VIEWS du projet.
+-- VUES — Monitoring ChromeOS & Imprimantes
 --
--- ⚠️ À exécuter MANUELLEMENT par l'utilisateur sur la base
---    PostgreSQL. L'agent IA ne crée jamais les VIEWS.
+-- Fichier des vues SQL du projet.
+-- À exécuter manuellement dans PostgreSQL avant le déploiement.
 -- ============================================================
 
 -- ------------------------------------------------------------
 -- v_appareils_filtres
--- But : exposer la liste des appareils avec statut, filiale,
---       utilisateur, CPU et disque déjà résolus, pour des
---       filtres et une pagination 100 % backend.
--- Colonnes : id, device_id, serial_number, modele,
---            id_type_appareil, type_appareil, chromeos_version,
---            chrome_version, mac_adress, ip_adress, date,
---            ram_total, id_utilisateur, utilisateur_email,
---            status, id_filiale, filiale, utilisateurs_recents,
---            cpu_model, cpu_freq_max, cpu_architecture,
---            disk_total, disk_free, disk_used, disk_model,
---            disk_type
--- Utilisée par : AJUSTEMENT 3 (filtres backend + pagination)
---                AJUSTEMENT 12 (filtres date)
---                C1 (performance pagination : agrégats globaux)
--- Consommateur : repository/devices/devices.py (find_devices_paginated)
---                → GET /device/liste, GET /filiale/{id}/devices
--- Rôle : une ligne par device avec son dernier statut, sa filiale, son
---        utilisateur principal, ses utilisateurs récents, son dernier
---        CPU et son dernier disque.
--- Pourquoi une VIEW : évite le N+1 et les LATERAL par device ; chaque
---        "dernier ..." est calculé une seule fois pour tout le parc.
--- Explication détaillée : doc/md/bdd.md
--- À exécuter dans code/bdd/views.sql puis sur la base.
+-- Ancienne vue des appareils, remplacée par v_device_detail.
+-- Conservée en commentaire pour l'historique.
 -- ------------------------------------------------------------
-CREATE OR REPLACE VIEW v_appareils_filtres AS
-WITH dernier_statut AS (
-    SELECT DISTINCT ON (ds.id_device)
-        ds.id_device,
-        ds.id_statut,
-        s.nom
-    FROM t_device_statut ds
-    JOIN t_statut s ON s.id = ds.id_statut
-    ORDER BY ds.id_device, ds.date DESC, ds.id DESC
-),
-dernier_utilisateur AS (
-    SELECT DISTINCT ON (du.id_device)
-        du.id_device,
-        du.id_utilisateur,
-        u.email
-    FROM t_device_utilisateur du
-    JOIN t_utilisateur u ON u.id = du.id_utilisateur
-    ORDER BY du.id_device, du.id ASC
-),
-utilisateurs_recents AS (
-    SELECT
-        dur.id_device,
-        array_agg(DISTINCT u.email) AS emails
-    FROM t_device_utilisateur_recent dur
-    JOIN t_utilisateur u ON u.id = dur.id_utilisateur
-    GROUP BY dur.id_device
-),
-derniere_filiale AS (
-    SELECT DISTINCT ON (df.id_device)
-        df.id_device,
-        f.id AS id_filiale,
-        f.org_unit_path
-    FROM t_device_filiale df
-    JOIN t_filiale f ON f.id = df.id_filiale
-    ORDER BY df.id_device, df.id ASC
-),
-dernier_cpu AS (
-    SELECT DISTINCT ON (dc.id_device)
-        dc.id_device,
-        c.cpu_model,
-        c.freq_max_proc,
-        c.cpu_architecture
-    FROM t_device_cpu dc
-    JOIN t_cpu c ON c.id = dc.id_cpu
-    ORDER BY dc.id_device, dc.date DESC, dc.id DESC
-),
-dernier_disk AS (
-    SELECT DISTINCT ON (dd.id_device)
-        dd.id_device,
-        dd.total_reel,
-        dd.disponible,
-        dd.total_utiliser,
-        dk.model,
-        dk.type
-    FROM t_disk_device dd
-    JOIN t_disk dk ON dk.id = dd.id_disk
-    ORDER BY dd.id_device, dd.date DESC, dd.id DESC
-),
-derniere_version AS (
-    SELECT DISTINCT ON (v.id_device)
-        v.id_device,
-        v.chromeos_version
-    FROM t_device_version v
-    ORDER BY v.id_device, v.date DESC, v.id DESC
-)
-SELECT
-    d.id,
-    d.device_id,
-    d.serial_number,
-    d.modele,
-    d.id_type_appareil,
-    ta.nom AS type_appareil,
-    dv.chromeos_version,
-    dv.chromeos_version AS chrome_version,
-    d.mac_adress,
-    d.ip_adress,
-    d.date_creation AS date,
-    d.ram_total,
-    du.id_utilisateur,
-    du.email AS utilisateur_email,
-    st.nom AS status,
-    fi.id_filiale,
-    fi.org_unit_path AS filiale,
-    ru.emails AS utilisateurs_recents,
-    cp.cpu_model,
-    cp.freq_max_proc AS cpu_freq_max,
-    cp.cpu_architecture,
-    di.total_reel AS disk_total,
-    di.disponible AS disk_free,
-    di.total_utiliser AS disk_used,
-    di.model AS disk_model,
-    di.type AS disk_type,
-    st.id_statut AS id_status
-FROM t_device d
-LEFT JOIN t_type_appareil ta ON ta.id = d.id_type_appareil
-LEFT JOIN dernier_utilisateur du ON du.id_device = d.id
-LEFT JOIN dernier_statut st ON st.id_device = d.id
-LEFT JOIN derniere_filiale fi ON fi.id_device = d.id
-LEFT JOIN utilisateurs_recents ru ON ru.id_device = d.id
-LEFT JOIN dernier_cpu cp ON cp.id_device = d.id
-LEFT JOIN dernier_disk di ON di.id_device = d.id
-LEFT JOIN derniere_version dv ON dv.id_device = d.id;
+-- CREATE OR REPLACE VIEW v_appareils_filtres AS
+-- WITH dernier_statut AS (
+--     SELECT DISTINCT ON (ds.id_device)
+--         ds.id_device,
+--         ds.id_statut,
+--         s.nom
+--     FROM t_device_statut ds
+--     JOIN t_statut s ON s.id = ds.id_statut
+--     ORDER BY ds.id_device, ds.date DESC, ds.id DESC
+-- ),
+-- dernier_utilisateur AS (
+--     SELECT DISTINCT ON (du.id_device)
+--         du.id_device,
+--         du.id_utilisateur,
+--         u.email
+--     FROM t_device_utilisateur du
+--     JOIN t_utilisateur u ON u.id = du.id_utilisateur
+--     ORDER BY du.id_device, du.id ASC
+-- ),
+-- utilisateurs_recents AS (
+--     SELECT
+--         dur.id_device,
+--         array_agg(DISTINCT u.email) AS emails
+--     FROM t_device_utilisateur_recent dur
+--     JOIN t_utilisateur u ON u.id = dur.id_utilisateur
+--     GROUP BY dur.id_device
+-- ),
+-- derniere_filiale AS (
+--     SELECT DISTINCT ON (df.id_device)
+--         df.id_device,
+--         f.id AS id_filiale,
+--         f.org_unit_path
+--     FROM t_device_filiale df
+--     JOIN t_filiale f ON f.id = df.id_filiale
+--     ORDER BY df.id_device, df.id ASC
+-- ),
+-- dernier_cpu AS (
+--     SELECT DISTINCT ON (dc.id_device)
+--         dc.id_device,
+--         c.cpu_model,
+--         c.freq_max_proc,
+--         c.cpu_architecture
+--     FROM t_device_cpu dc
+--     JOIN t_cpu c ON c.id = dc.id_cpu
+--     ORDER BY dc.id_device, dc.date DESC, dc.id DESC
+-- ),
+-- dernier_disk AS (
+--     SELECT DISTINCT ON (dd.id_device)
+--         dd.id_device,
+--         dd.total_reel,
+--         dd.disponible,
+--         dd.total_utiliser,
+--         dk.model,
+--         dk.type
+--     FROM t_disk_device dd
+--     JOIN t_disk dk ON dk.id = dd.id_disk
+--     ORDER BY dd.id_device, dd.date DESC, dd.id DESC
+-- ),
+-- derniere_version AS (
+--     SELECT DISTINCT ON (v.id_device)
+--         v.id_device,
+--         v.chromeos_version
+--     FROM t_device_version v
+--     ORDER BY v.id_device, v.date DESC, v.id DESC
+-- )
+-- SELECT
+--     d.id,
+--     d.device_id,
+--     d.serial_number,
+--     d.modele,
+--     d.id_type_appareil,
+--     ta.nom AS type_appareil,
+--     dv.chromeos_version,
+--     dv.chromeos_version AS chrome_version,
+--     d.mac_adress,
+--     d.ip_adress,
+--     d.date_creation AS date,
+--     d.ram_total,
+--     du.id_utilisateur,
+--     du.email AS utilisateur_email,
+--     st.nom AS status,
+--     fi.id_filiale,
+--     fi.org_unit_path AS filiale,
+--     ru.emails AS utilisateurs_recents,
+--     cp.cpu_model,
+--     cp.freq_max_proc AS cpu_freq_max,
+--     cp.cpu_architecture,
+--     di.total_reel AS disk_total,
+--     di.disponible AS disk_free,
+--     di.total_utiliser AS disk_used,
+--     di.model AS disk_model,
+--     di.type AS disk_type,
+--     st.id_statut AS id_status
+-- FROM t_device d
+-- LEFT JOIN t_type_appareil ta ON ta.id = d.id_type_appareil
+-- LEFT JOIN dernier_utilisateur du ON du.id_device = d.id
+-- LEFT JOIN dernier_statut st ON st.id_device = d.id
+-- LEFT JOIN derniere_filiale fi ON fi.id_device = d.id
+-- LEFT JOIN utilisateurs_recents ru ON ru.id_device = d.id
+-- LEFT JOIN dernier_cpu cp ON cp.id_device = d.id
+-- LEFT JOIN dernier_disk di ON di.id_device = d.id
+-- LEFT JOIN derniere_version dv ON dv.id_device = d.id;
 
 
 -- ------------------------------------------------------------
 -- v_evenements_avec_appareil
--- But : exposer les événements avec leur type, l'appareil et
---       la filiale associés, pour des filtres backend
---       (type, filiale, recherche, plage date/heure).
---       id_statut = DERNIER statut (via t_evenement_statut).
--- Colonnes : id, date_evenement, details, type_evenement,
---            id_device, device_id, serial_number, modele,
---            id_filiale, filiale, id_statut
--- Utilisée par : AJUSTEMENT 3 (filtres backend + pagination)
---                AJUSTEMENT 12 (filtres date + heure)
---                C1 (performance pagination : agrégat global)
--- Consommateur : repository/evenement/evenement_device.py
---                (find_evenements_paginated) → GET /evenement/liste
--- Rôle : une ligne par événement avec son type, son appareil et sa
---        filiale, pour filtrer/paginer côté backend.
--- Pourquoi une VIEW : résout la filiale une seule fois (DISTINCT ON)
---        au lieu de la recalculer pour chaque événement.
--- Explication détaillée : doc/md/bdd.md
--- À exécuter dans code/bdd/views.sql puis sur la base.
+-- Rôle : événements avec leur type, leur appareil, leur filiale et leur dernier statut.
+-- Tables : t_evenement_device, t_type_evenement, t_device, t_device_filiale,
+--          t_filiale, t_evenement_statut.
+-- Utilisée par : repository/evenement/evenement_device.py (liste, résolus, détail).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_evenements_avec_appareil AS
 WITH derniere_filiale AS (
@@ -192,31 +156,12 @@ LEFT JOIN derniere_filiale fi ON fi.id_device = d.id;
 
 -- ------------------------------------------------------------
 -- v_tableau_de_bord_resume
--- But : indicateurs agrégés du tableau de bord en une seule ligne
---       (un seul appel API, cache côté service).
--- Colonnes : nb_total_appareils, nb_actifs, nb_indisponibles,
---            nb_anomalie, nb_reparation, nb_crashs,
---            nb_incidents, nb_imprimantes,
---            repartition_statuts, repartition_types,
---            repartition_evenements, total_alerte, alerte_active,
---            alerte_resolue, nb_filiales, nb_utilisateurs_recents,
---            nb_utilisateurs
--- Mapping métier :
---   actifs        = dernier statut ACTIVE
---   indisponibles = dernier statut DISABLED ou DEPROVISIONED
---   anomalie      = dernier statut DELINQUENT
---   reparation    = devices ayant au moins une alerte non RESOLUE
---   crashs        = nombre de lignes t_evenement_device
---   incidents     = nombre d'incident_key distincts
--- Utilisée par : AJUSTEMENT 8 (dashboard rapide)
--- Consommateur : repository/dashboard/dashboard.py (get_summary)
---                → GET /dashboard/summary (cache dashboard:summary)
--- Rôle : une seule ligne contenant tous les indicateurs du dashboard
---        (totaux, statuts, crashs, incidents, imprimantes, répartitions).
--- Pourquoi une VIEW : le dashboard est chargé en UN seul appel API
---        au lieu de plusieurs requêtes/endpoints.
--- Explication détaillée : doc/md/bdd.md
--- À exécuter dans code/bdd/views.sql puis sur la base.
+-- Rôle : indicateurs agrégés du tableau de bord, renvoyés en une seule ligne.
+-- Tables : t_device, t_device_statut, t_statut, t_type_appareil,
+--          t_evenement_device, t_type_evenement, t_device_alerte,
+--          t_device_alerte_statut, t_imprimante, t_filiale,
+--          t_device_utilisateur_recent, t_utilisateur.
+-- Utilisée par : repository/dashboard/dashboard.py (tableau de bord, GET /dashboard/summary).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_tableau_de_bord_resume AS
 WITH derniers_statuts AS (
@@ -306,18 +251,9 @@ SELECT
 
 -- ------------------------------------------------------------
 -- v_imprimantes_filtrees
--- But : exposer les imprimantes avec leur dernière date de
---       détection, pour les filtres date + heure backend.
--- Colonnes : id, vid, pid, vendor, nom, derniere_detection
--- Utilisée par : AJUSTEMENT 12 (filtres date + heure)
--- Consommateur : repository/imprimante/imprimante.py
---                (find_imprimantes_paginated) → GET /imprimante/liste
--- Rôle : une ligne par imprimante avec sa dernière date de détection.
--- Pourquoi une VIEW : la date est portée par t_imprimante_device (1-N) ;
---        la VIEW agrège cette relation une seule fois pour permettre
---        la recherche, le filtre date+heure et la pagination.
--- Explication détaillée : doc/md/bdd.md
--- À exécuter dans code/bdd/views.sql puis sur la base.
+-- Rôle : imprimantes avec leur dernière date de détection.
+-- Tables : t_imprimante, t_vendor, t_imprimante_device.
+-- Utilisée par : repository/imprimante/imprimante.py (liste, recherche, filtres).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_imprimantes_filtrees AS
 SELECT i.id, i.vid, i.pid, v.vendor, i.nom,
@@ -328,23 +264,17 @@ LEFT JOIN t_imprimante_device idv ON idv.id_imprimante = i.id
 GROUP BY i.id, i.vid, i.pid, v.vendor, i.nom;
 
 -- ------------------------------------------------------------
--- VUES MÉTIER centralisées (étape 6 — refactorisation)
--- Chaque vue encapsule les JOIN / LATERAL / sous-requêtes complexes :
--- le code Python ne fait plus que des SELECT simples vers ces vues.
--- Toutes ces vues doivent être exécutées MANUELLEMENT sur la base
--- (cf. en-tête du fichier) AVANT de déployer le code refactoré.
+-- VUES MÉTIER
+--
+-- Jointures et lectures complexes regroupées dans une vue.
+-- Le code Python n'interroge que la vue.
 -- ------------------------------------------------------------
 
 -- ------------------------------------------------------------
 -- v_seuil
--- But : exposer chaque seuil avec son type, sa catégorie, son sens,
---       sa borne (limite) et son DERNIER statut (archives incluses).
--- Colonnes : id, id_type_seuil, type, categorie, valeur, date,
---            sens, limite, id_statut
--- Consommateur : repository/seuil/seuil.py
---                → GET /seuil/liste, /liste/page, /{id}, /liste/archiver*
--- Rôle : remplace les LATERAL/dernières lectures de t_seuil_statut
---        codés en Python ; la limite provient de t_type_seuil.limite.
+-- Rôle : seuils avec leur type, leur catégorie, leur sens, leur limite et leur dernier statut.
+-- Tables : t_seuil, t_type_seuil, t_categorie_type_seuil, t_seuil_statut.
+-- Utilisée par : repository/seuil/seuil.py (liste, archives, détail, seuils actifs des alertes).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_seuil AS
 SELECT s.id,
@@ -369,13 +299,10 @@ LEFT JOIN LATERAL (
 
 -- ------------------------------------------------------------
 -- v_configuration
--- But : exposer chaque configuration avec son type, sa catégorie,
---       sa valeur et son DERNIER statut (archives incluses).
--- Colonnes : id, id_type_configuration, type, categorie, valeur,
---            date, id_statut
--- Consommateur : repository/configuration/configuration.py
---                → GET /configuration/liste, /{id}, /liste/archiver*
--- Rôle : remplace LATERAL + *_COLONNES/*_FROM codés en Python.
+-- Rôle : configurations avec leur type, leur catégorie, leur valeur et leur dernier statut.
+-- Tables : t_configuration, t_type_configuration,
+--          t_categorie_type_configuration, t_configuration_statut.
+-- Utilisée par : repository/configuration/configuration.py (liste, archives, détail, lecture des paramètres).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_configuration AS
 SELECT c.id,
@@ -398,14 +325,9 @@ LEFT JOIN LATERAL (
 
 -- ------------------------------------------------------------
 -- v_comparaison
--- But : exposer les comparaisons avec le numéro de série des
---       deux appareils comparés.
--- Colonnes : id, id_device_a, id_device_b, id_type_comparaison,
---            date_reference_a, date_reference_b, date_comparaison,
---            resultat, version_a, version_b, device_a, device_b
--- Consommateur : repository/comparaison/comparaison.py
---                → GET /comparaison/liste/page, /{id}
--- Rôle : remplace les 2 LEFT JOIN t_device en Python.
+-- Rôle : comparaisons avec les numéros de série des deux appareils.
+-- Tables : t_comparaison, t_device.
+-- Utilisée par : repository/comparaison/comparaison.py (liste paginée, détail, export).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_comparaison AS
 SELECT c.id,
@@ -426,12 +348,9 @@ LEFT JOIN t_device db ON db.id = c.id_device_b;
 
 -- ------------------------------------------------------------
 -- v_statut_device
--- But : liste des statuts « device » (ACTIVE, DELINQUENT, DISABLED,
---       DEPROVISIONED).
--- Colonnes : id, nom
--- Consommateur : repository/statut/statut.py (get_liste_statut)
---                → GET /statut/liste
--- Rôle : remplace le ANY(%s) sur IDS_STATUTS_DEVICE.
+-- Rôle : statuts d'appareil : ACTIVE, DELINQUENT, DISABLED et DEPROVISIONED.
+-- Tables : t_statut.
+-- Utilisée par : repository/statut/statut.py (liste des statuts pour les filtres).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_statut_device AS
 SELECT id, nom
@@ -441,19 +360,9 @@ ORDER BY id ASC;
 
 -- ------------------------------------------------------------
 -- v_user
--- But : exposer chaque utilisateur (compte de connexion) avec son
---       rôle ACTIF (le plus récent de t_user_role) et le libellé.
--- Colonnes : id, nom, email, mdp, id_role, role
--- Consommateur : repository/user/user.py (get_user_by_email,
---                get_user_auth_by_id, get_nom_role_by_user_id,
---                list_users, get_user_by_id, get_user_archived,
---                find_users_paginated, find_users_archived_paginated)
---                → GET /user/*, auth (login)
--- Rôle : encapsule le calcul du rôle actif (dernière ligne de
---        t_user_role) une seule fois ; le code Python ne fait que
---        des SELECT simples vers cette vue.
--- Note : nécessite que t_role contienne les rôles et t_user_role
---        les affectations (cf. alter_user_role.sql).
+-- Rôle : utilisateurs avec leur rôle actif, le plus récent de t_user_role.
+-- Tables : t_user, t_user_role, t_role.
+-- Utilisée par : repository/user/user.py (authentification, connexion, gestion des comptes).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_user AS
 SELECT u.id,
@@ -475,14 +384,10 @@ FROM t_user u;
 
 -- ------------------------------------------------------------
 -- v_device_alerte
--- But : chaque alerte device enrichie — série, type, utilisateur
---       récent, DERNIER statut (ACTIVE/RESOLUE).
--- Colonnes : id, id_device, serial_number, type, message, date,
---            utilisateur_recent, id_statut
--- Consommateur : repository/alerte/device_alerte.py
---                → GET /alerte/device/page, /liste, /nouvelles, /stats
--- Rôle : remplace les LATERAL + COUNT(*) OVER() en Python ;
---        pagination désormais en COUNT séparé.
+-- Rôle : alertes d'appareil avec la série, le type, l'utilisateur récent et le dernier statut.
+-- Tables : t_device_alerte, t_device, t_alerte, t_device_utilisateur_recent,
+--          t_utilisateur, t_device_alerte_statut.
+-- Utilisée par : repository/alerte/device_alerte.py (alertes actives et résolues, notification, statistiques).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_device_alerte AS
 SELECT da.id,
@@ -512,22 +417,13 @@ JOIN t_alerte tr ON tr.id = da.id_alerte;
 
 -- ------------------------------------------------------------
 -- v_device_detail
--- But : exposer chaque appareil enrichi — type, utilisateur
---       principal, utilisateur récents, DERNIER statut, filiale,
---       dernier CPU / disque / version.
--- Colonnes : id, device_id, serial_number, modele, id_type_appareil,
---            type_appareil, chromeos_version, chrome_version,
---            mac_adress, ip_adress, date, ram_total, id_utilisateur,
---            utilisateur_email, status, id_status, id_filiale, filiale,
---            utilisateurs_recents, cpu_model, cpu_freq_max,
---            cpu_architecture, disk_total, disk_free, disk_used,
---            disk_model, disk_type
--- Consommateur : repository/devices/devices.py
---                → GET /device/liste, /{id}
--- Rôle : remplace LATERAL + get_liste_device/get_device_by_id ;
---        similaire à v_appareils_filtres mais FAIT POUR le refactor.
--- Note : v_appareils_filtres (existante) et v_device_detail coexistent ;
---        le code refactoré utilise v_device_detail.
+-- Rôle : appareils enrichis : type, utilisateur, statut, filiale, dernier CPU,
+--        disque et version.
+-- Tables : t_device, t_type_appareil, t_device_utilisateur, t_utilisateur,
+--          t_device_statut, t_statut, t_device_filiale, t_filiale,
+--          t_device_utilisateur_recent, t_device_cpu, t_cpu, t_disk_device,
+--          t_disk, t_device_version.
+-- Utilisée par : repository/devices/devices.py (liste, appareils d'une filiale, détail).
 -- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_device_detail AS
 SELECT
@@ -616,6 +512,12 @@ LEFT JOIN LATERAL (
 
 
 
+-- ------------------------------------------------------------
+-- v_synchronisation
+-- Rôle : synchronisations avec leur statut, leurs dates, leur fenêtre et leur journal.
+-- Tables : t_synchronisation_historique, t_statut_synchronisation, t_statut.
+-- Utilisée par : repository/synchronisation/synchronisation_historique.py (historique, détail).
+-- ------------------------------------------------------------
 CREATE OR REPLACE VIEW v_synchronisation AS
 SELECT
     h.id, h.source, h.date_debut, h.date_fin,

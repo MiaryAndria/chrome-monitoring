@@ -24,6 +24,9 @@ from backend.fonction.metier.service.configuration_service import (
     get_liste_type_configuration_by_categorie,
     reStaurer as restore_config_service,
 )
+from backend.core.security import (
+    require_admin
+)
 
 router = APIRouter()
 

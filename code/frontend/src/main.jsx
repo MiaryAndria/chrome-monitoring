@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './styles/tokens.css'
 import './index.css'
 import App from './App.jsx'
+import { startVersionWatch } from './versionCheck'
 
 createRoot(document.getElementById('root')).render(
     <StrictMode>
@@ -12,3 +13,5 @@ createRoot(document.getElementById('root')).render(
         </BrowserRouter>
     </StrictMode>
 )
+
+startVersionWatch()

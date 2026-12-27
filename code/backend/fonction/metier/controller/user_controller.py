@@ -79,7 +79,7 @@ def supprimer(id: int, current_user: dict = Depends(require_admin)):
 
 
 @router.get("/recent", response_model=List[UserRecentResponse])
-def liste_utilisateur_recent():
+def liste_utilisateur_recent(current_user: dict = Depends(get_current_user)):
     return get_utilisateur_recent()
 
 
@@ -89,7 +89,7 @@ def restaurer(id: int, current_user: dict = Depends(require_admin)):
     return {"message": "Utilisateur restauré"}
 
 @router.post("/{id}/hard_delete")
-def hard_delete_utilisateur(id:int):
+def hard_delete_utilisateur(id:int, current_user: dict = Depends(require_admin)):
     supprimer = hard_delete_user_service(id)
     if not supprimer :
         raise NotFoundError("Utilisateur introuvable")
